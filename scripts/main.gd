@@ -8,6 +8,15 @@ var hud: GameHud
 
 func _ready() -> void:
 	randomize()
+	if "--nethost" in OS.get_cmdline_user_args():
+		add_child(load("res://tests/net_host.gd").new())
+		return
+	if "--netquick" in OS.get_cmdline_user_args():
+		add_child(load("res://tests/net_quick.gd").new())
+		return
+	if "--netjoin" in OS.get_cmdline_user_args():
+		add_child(load("res://tests/net_client.gd").new())
+		return
 	if "--test" in OS.get_cmdline_user_args():
 		add_child(load("res://tests/headless_test.gd").new())
 		return

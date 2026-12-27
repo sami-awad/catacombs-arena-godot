@@ -26,6 +26,7 @@ var killfeed: Array = []
 
 var _snap_acc := 0.0
 var last_snapshot := {}
+var tick_usec := 0
 var _map_sprite: Sprite2D
 var _solids: StaticBody2D
 var _pickup_root: Node2D
@@ -159,6 +160,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _host_tick(delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
 	if state == 0:
 		time_left = maxf(0.0, time_left - delta)
 	for id in players.keys():
@@ -190,6 +192,7 @@ func _host_tick(delta: float) -> void:
 		_push_snapshot()
 	if state == 0 and (time_left <= 0.0 or _score_reached()):
 		_end_round()
+	tick_usec = Time.get_ticks_usec() - _t0
 
 
 func _score_reached() -> bool:
