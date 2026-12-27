@@ -22,8 +22,25 @@ func _ready() -> void:
 		hud.set_stick("aim", Vector2(0.97, -0.12))
 		hud.set_stick("move", Vector2(0.85, 0.0))
 	await get_tree().create_timer(0.7).timeout
+	_dump_near(main.arena)
 	await _shot("firing")
+	if main.arena != null and main.arena.local != null:
+		main.arena.local.weapon_sprite.visible = false
+		await get_tree().create_timer(0.2).timeout
+		await _shot("noweapon")
+		main.arena.local.weapon_sprite.visible = true
 	get_tree().quit()
+
+
+func _dump_near(arena) -> void:
+	var lp = arena.local
+	if lp == null:
+		return
+	for root in [arena._fx_root, arena._proj_root, lp]:
+		for c in root.get_children():
+			var gp: Vector2 = c.global_position if c is Node2D else Vector2.ZERO
+			if gp.distance_to(lp.global_position) < 120.0:
+				print("NEAR %s type=%s pos=%s visible=%s" % [c.name, c.get_class(), str(gp), str(c.visible) if "visible" in c else "?"])
 
 
 func _shot(name: String) -> void:

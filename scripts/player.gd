@@ -38,6 +38,8 @@ var sprite: AnimatedSprite2D
 var weapon_sprite: Sprite2D
 var jet_snd: AudioStreamPlayer2D
 var flame: CPUParticles2D
+var jet_fire: AnimatedSprite2D
+var shadow: Sprite2D
 var camera: Camera2D
 
 var _prev_jump := false
@@ -104,9 +106,28 @@ func _ready() -> void:
 	weapon_sprite.texture = load("res://assets/sprites/w_%s.png" % weapons[0])
 	weapon_sprite.z_index = 3
 	add_child(weapon_sprite)
+	shadow = Sprite2D.new()
+	shadow.texture = load("res://assets/sprites/shadow.png")
+	shadow.position = Vector2(0, -2)
+	shadow.z_index = -2
+	shadow.scale = Vector2(0.95, 0.9)
+	add_child(shadow)
 	flame = Fx.jet_flame()
-	flame.position = Vector2(-14, -6)
+	flame.position = Vector2(-12, -6)
 	add_child(flame)
+	jet_fire = AnimatedSprite2D.new()
+	var jf := SpriteFrames.new()
+	jf.add_animation("burn")
+	jf.set_animation_speed("burn", 14.0)
+	for i in 3:
+		jf.add_frame("burn", load("res://assets/sprites/flame_%d.png" % i))
+	jet_fire.sprite_frames = jf
+	jet_fire.position = Vector2(-9, -4)
+	jet_fire.rotation = PI
+	jet_fire.scale = Vector2(0.9, 0.9)
+	jet_fire.z_index = 1
+	jet_fire.visible = false
+	add_child(jet_fire)
 	jet_snd = AudioStreamPlayer2D.new()
 	jet_snd.stream = Sfx.loop_stream("jetpack")
 	jet_snd.volume_db = -14.0
@@ -204,6 +225,9 @@ func step(inp: Dictionary, delta: float) -> void:
 		if fuel_idle > Cfg.FUEL_REGEN_DELAY:
 			fuel = minf(Cfg.FUEL_MAX, fuel + Cfg.FUEL_REGEN * delta)
 	flame.emitting = jetting
+	jet_fire.visible = jetting
+	if jetting and not jet_fire.is_playing():
+		jet_fire.play("burn")
 	if jetting and not jet_snd.playing:
 		jet_snd.play()
 	elif not jetting and jet_snd.playing:
@@ -240,7 +264,7 @@ func fire() -> void:
 	ammo[wid] = int(ammo[wid]) - 1
 	fire_cd = 60.0 / float(w["rpm"])
 	var dir := Vector2(cos(aim), sin(aim))
-	var muzzle_pos := global_position + Vector2(0, -38) + dir * 26.0
+	var muzzle_pos := global_position + Vector2(0, -36) + dir * 30.0
 
 	if bool(w["melee"]):
 		Fx.flash(get_parent(), muzzle_pos, aim, 0)
@@ -338,11 +362,14 @@ func _process(delta: float) -> void:
 	if wid != "":
 		var meta := weapon_meta(wid)
 		var o: Array = meta["origin"]
-		var anchor := Vector2(0, -38)
-		weapon_sprite.rotation = aim if facing > 0 else aim + PI
-		var a := aim if facing > 0 else aim + PI
-		weapon_sprite.position = anchor + Vector2(cos(a), sin(a)) * 8.0
-		weapon_sprite.offset = Vector2(-float(o[0]), -float(o[1])) * (1.0 if facing > 0 else -1.0)
+		weapon_sprite.flip_v = facing < 0
+		weapon_sprite.flip_h = false
+		weapon_sprite.rotation = aim
+		weapon_sprite.position = Vector2(0, -36) + Vector2(cos(aim), sin(aim)) * 12.0
+		weapon_sprite.offset = Vector2(-float(o[0]), -float(o[1]))
+	if shadow != null:
+		var air := clampf(1.0 - (0.0 - 0.0), 0.0, 1.0)
+		shadow.scale = Vector2(0.95, 0.9) * lerpf(1.0, 0.55, clampf(absf(velocity.y) / 900.0, 0.0, 1.0))
 
 
 func snapshot_arr() -> Array:

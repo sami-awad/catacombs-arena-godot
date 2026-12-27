@@ -33,6 +33,17 @@ var _aim_knob: Sprite2D
 var _btn_jet: Sprite2D
 var _btn_jump: Sprite2D
 var _btn_swap: Sprite2D
+var _hp_panel: Panel
+var _score_panel: Panel
+var _feed_panel: Panel
+var _w_panel: Panel
+var _hp_segs: Array = []
+var _fuel_segs: Array = []
+var _w_icon: Sprite2D
+var _swap: Label
+var _hit: Sprite2D
+var _dmg: ColorRect
+var _icon_for := ""
 var _hp_bar: ColorRect
 var _fuel_bar: ColorRect
 var _hp_bg: ColorRect
@@ -70,26 +81,41 @@ func _ready() -> void:
 	_btn_jump = _mk_sprite("res://assets/ui/btn_jump.png", 124.0)
 	_btn_swap = _mk_sprite("res://assets/ui/btn_swap.png", 96.0)
 
-	_hp_bg = _mk_rect(Vector2(36, 34), Vector2(300, 26), Color(0.06, 0.05, 0.09, 0.75))
-	_hp_bar = _mk_rect(Vector2(39, 37), Vector2(294, 20), Color(0.85, 0.25, 0.28))
-	_fuel_bg = _mk_rect(Vector2(36, 68), Vector2(300, 18), Color(0.06, 0.05, 0.09, 0.75))
-	_fuel_bar = _mk_rect(Vector2(39, 71), Vector2(294, 12), Color(0.95, 0.72, 0.28))
-	_hp_label = _mk_label(Vector2(44, 33), 20)
-	_timer = _mk_label(Vector2(600, 22), 34)
+	_hp_panel = _panel(Vector2(28, 24), Vector2(330, 96))
+	_hp_segs = _segments(Vector2(42, 40), 10, Vector2(28, 16), 3, Color(0.90, 0.26, 0.30))
+	_fuel_segs = _segments(Vector2(42, 72), 10, Vector2(28, 10), 3, Color(0.98, 0.74, 0.30))
+	_hp_label = _mk_label(Vector2(42, 88), 15)
+	_hp_label.add_theme_color_override("font_color", Color(0.85, 0.82, 0.9))
+	_score_panel = _panel(Vector2(520, 16), Vector2(240, 92))
+	_timer = _mk_label(Vector2(520, 22), 40)
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_timer.size = Vector2(120, 40)
-	_score = _mk_label(Vector2(500, 62), 20)
+	_timer.size = Vector2(240, 46)
+	_score = _mk_label(Vector2(520, 72), 19)
 	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_score.size = Vector2(320, 30)
-	_feed = _mk_label(Vector2(940, 30), 17)
+	_score.size = Vector2(240, 26)
+	_feed_panel = _panel(Vector2(930, 16), Vector2(320, 116), 0.55)
+	_feed = _mk_label(Vector2(942, 26), 16)
 	_feed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_feed.size = Vector2(310, 120)
-	_weapon = _mk_label(Vector2(36, 640), 24)
-	_ammo = _mk_label(Vector2(36, 668), 20)
-	_rtt = _mk_label(Vector2(1130, 690), 14)
+	_feed.size = Vector2(296, 96)
+	_w_panel = _panel(Vector2(28, 616), Vector2(330, 84))
+	_w_icon = _mk_sprite("res://assets/sprites/w_pistol.png", 84.0)
+	_w_icon.position = Vector2(74, 658)
+	_weapon = _mk_label(Vector2(122, 626), 22)
+	_ammo = _mk_label(Vector2(122, 652), 30)
+	_swap = _mk_label(Vector2(240, 660), 15)
+	_swap.add_theme_color_override("font_color", Color(0.66, 0.64, 0.75))
+	_rtt = _mk_label(Vector2(1150, 690), 13)
 	_toast = _mk_label(Vector2(430, 150), 26)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.size = Vector2(420, 40)
+	_hit = _mk_sprite("res://assets/ui/hitmark.png", 46.0)
+	_hit.position = Vector2(640, 360)
+	_hit.modulate.a = 0.0
+	_dmg = ColorRect.new()
+	_dmg.color = Color(0.75, 0.05, 0.08, 0.0)
+	_dmg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dmg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_dmg)
 
 	_build_drop_panel()
 	_build_end_panel()
@@ -116,6 +142,36 @@ func _mk_rect(pos: Vector2, size: Vector2, col: Color) -> ColorRect:
 	r.color = col
 	_root.add_child(r)
 	return r
+
+
+func _panel(pos: Vector2, size: Vector2, alpha := 0.72) -> Panel:
+	var p := Panel.new()
+	p.position = pos
+	p.size = size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.045, 0.075, alpha)
+	sb.set_corner_radius_all(12)
+	sb.set_border_width_all(2)
+	sb.border_color = Color(0.36, 0.33, 0.46, 0.75)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 6
+	p.add_theme_stylebox_override("panel", sb)
+	_root.add_child(p)
+	return p
+
+
+func _segments(pos: Vector2, count: int, size: Vector2, gap: int, col: Color) -> Array:
+	var out := []
+	for i in count:
+		var r := ColorRect.new()
+		r.position = pos + Vector2(i * (size.x + gap), 0)
+		r.size = size
+		r.color = col
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(r)
+		out.append(r)
+	return out
 
 
 func _mk_label(pos: Vector2, px: int) -> Label:
@@ -202,24 +258,43 @@ func _process(_delta: float) -> void:
 	_btn_swap.position = Vector2(1160, 140)
 	_btn_jet.modulate.a = 0.95 if _jet else 0.5
 	_btn_jump.modulate.a = 0.95 if _jump else 0.5
-	# bars
-	_hp_bar.size.x = 294.0 * clampf(p.hp / Cfg.MAX_HP, 0.0, 1.0)
-	_fuel_bar.size.x = 294.0 * clampf(p.fuel / Cfg.FUEL_MAX, 0.0, 1.0)
+	# health and fuel as segments
+	var hp_frac := clampf(p.hp / Cfg.MAX_HP, 0.0, 1.0)
+	var on := int(ceil(hp_frac * 10.0))
+	for i in _hp_segs.size():
+		var seg: ColorRect = _hp_segs[i]
+		seg.color = Color(0.90, 0.26, 0.30) if i < on else Color(0.16, 0.14, 0.2, 0.85)
+	var fuel_on := int(ceil(clampf(p.fuel / Cfg.FUEL_MAX, 0.0, 1.0) * 10.0))
+	for i in _fuel_segs.size():
+		var seg2: ColorRect = _fuel_segs[i]
+		seg2.color = Color(0.98, 0.74, 0.30) if i < fuel_on else Color(0.16, 0.14, 0.2, 0.85)
 	_hp_label.text = "%d HP" % int(maxf(p.hp, 0.0))
 	_timer.text = "%d:%02d" % [int(arena.time_left) / 60, int(arena.time_left) % 60]
 	if Cfg.mode == 1:
-		_score.text = "BLUE %d   -   %d RED" % [arena.team_score[0], arena.team_score[1]]
+		_score.text = "BLUE %d  -  %d RED" % [arena.team_score[0], arena.team_score[1]]
 	else:
 		var best := 0
 		for id in arena.players:
 			best = maxi(best, arena.players[id].score)
-		_score.text = "YOU %d   -   BEST %d   /   %d" % [p.score, best, Cfg.score_limit]
+		_score.text = "YOU %d   BEST %d   / %d" % [p.score, best, Cfg.score_limit]
 	_feed.text = "\n".join(arena.killfeed)
 	var wid := p.current_weapon()
+	if wid != "" and _icon_for != wid:
+		_icon_for = wid
+		_w_icon.texture = load("res://assets/sprites/w_%s.png" % wid)
+		var tex := _w_icon.texture.get_size()
+		var k := 84.0 / maxf(tex.x, tex.y)
+		_w_icon.scale = Vector2(k, k)
 	_weapon.text = Cfg.weapon(wid)["title"] if wid != "" else "-"
+	var ammo_now := int(p.ammo.get(wid, 0))
+	_ammo.text = ("\u221e" if ammo_now > 900 else str(ammo_now))
 	var other: String = p.weapons[1 - p.slot_idx] if p.weapons[1 - p.slot_idx] != "" else "empty"
-	_ammo.text = "%d   |   swap: %s" % [int(p.ammo.get(wid, 0)), other]
+	_swap.text = "swap  %s" % other
 	_rtt.text = ("host" if Net.is_host else "%d ms" % Net.rtt_ms)
+	if _hit.modulate.a > 0.0:
+		_hit.modulate.a = maxf(0.0, _hit.modulate.a - _delta * 3.2)
+	if _dmg.color.a > 0.0:
+		_dmg.color.a = maxf(0.0, _dmg.color.a - _delta * 1.4)
 	_end_panel.visible = arena.state == 1
 	if arena.state == 1:
 		_end_title.text = "WINNER: %s" % arena.winner

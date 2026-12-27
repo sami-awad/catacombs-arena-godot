@@ -27,6 +27,8 @@ var killfeed: Array = []
 var _snap_acc := 0.0
 var last_snapshot := {}
 var tick_usec := 0
+var _lights: Array = []
+var _flick := 0.0
 var _map_sprite: Sprite2D
 var _solids: StaticBody2D
 var _pickup_root: Node2D
@@ -39,10 +41,33 @@ var _crate_timers := {}
 func _ready() -> void:
 	is_host = Net.is_host
 	name = "Arena"
+	# depth: two parallax layers behind the play field, then the map itself
+	var pb := ParallaxBackground.new()
+	add_child(pb)
+	var far := ParallaxLayer.new()
+	far.motion_scale = Vector2(0.22, 0.22)
+	far.motion_mirroring = Vector2(1024, 1024)
+	var fs := Sprite2D.new()
+	fs.texture = load("res://assets/bg/bg_far.png")
+	fs.centered = false
+	far.add_child(fs)
+	pb.add_child(far)
+	var mid := ParallaxLayer.new()
+	mid.motion_scale = Vector2(0.5, 0.5)
+	mid.motion_mirroring = Vector2(1024, 1024)
+	var ms := Sprite2D.new()
+	ms.texture = load("res://assets/bg/bg_mid.png")
+	ms.centered = false
+	mid.add_child(ms)
+	pb.add_child(mid)
 	_map_sprite = Sprite2D.new()
 	_map_sprite.centered = false
 	_map_sprite.z_index = -10
 	add_child(_map_sprite)
+	# ambient darkness so the torches actually light the stone
+	var amb := CanvasModulate.new()
+	amb.color = Color(0.84, 0.82, 0.92)
+	add_child(amb)
 	_solids = StaticBody2D.new()
 	_solids.collision_layer = 1
 	_solids.collision_mask = 0
@@ -86,18 +111,26 @@ func _build_map() -> void:
 		cs.position = Vector2(float(r[0]) * tile + sh.size.x * 0.5,
 			float(r[1]) * tile + sh.size.y * 0.5)
 		_solids.add_child(cs)
-	var n := 0
 	for t in map_data["torches"]:
-		if n >= 8:
-			break
 		var l := PointLight2D.new()
 		l.texture = load("res://assets/sprites/light_soft.png")
-		l.texture_scale = 0.8
-		l.energy = 0.85
-		l.color = Color(1.0, 0.74, 0.45)
+		l.texture_scale = 1.9
+		l.energy = 1.5
+		l.color = Color(1.0, 0.72, 0.42)
 		l.position = Vector2(float(t[0]), float(t[1]))
 		add_child(l)
-		n += 1
+		_lights.append(l)
+	# a soft vignette above the world, below the HUD
+	var vl := CanvasLayer.new()
+	vl.layer = 4
+	var tr := TextureRect.new()
+	tr.texture = load("res://assets/ui/vignette.png")
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vl.add_child(tr)
+	add_child(vl)
 
 
 func _spawn_roster() -> void:
@@ -150,6 +183,14 @@ func _spawn_crate(spot: int, wid: String) -> void:
 
 
 # ---------------- host simulation ----------------
+func _process(delta: float) -> void:
+	_flick += delta
+	for i in _lights.size():
+		var l: PointLight2D = _lights[i]
+		var f := 0.86 + 0.14 * sin(_flick * (6.0 + i * 0.7) + i) + randf_range(-0.03, 0.03)
+		l.energy = 1.5 * f
+
+
 func _physics_process(delta: float) -> void:
 	if hud == null:
 		return

@@ -11,7 +11,7 @@ var zoom_target := 1.0
 
 func _ready() -> void:
 	position_smoothing_enabled = false
-	zoom = Vector2(1.38, 1.38)
+	zoom = Vector2(1.62, 1.62)
 	process_priority = 10
 
 
@@ -37,5 +37,5 @@ func _process(delta: float) -> void:
 	else:
 		offset = Vector2.ZERO
 	var speed: float = absf(target.velocity.x) / Cfg.RUN_SPEED if target.alive else 0.0
-	zoom_target = lerpf(1.38, 1.28, clampf(speed, 0.0, 1.0))
+	zoom_target = lerpf(1.62, 1.5, clampf(speed, 0.0, 1.0))
 	zoom = zoom.lerp(Vector2(zoom_target, zoom_target), 1.0 - exp(-3.0 * delta))

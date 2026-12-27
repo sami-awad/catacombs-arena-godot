@@ -149,14 +149,21 @@ def blade_arc():
 
 
 def pickup(kind):
-    img = canvas(48, 48)
+    """A floating crate: bright rim, dark face, white weapon silhouette."""
+    img = canvas(56, 56)
     d = ImageDraw.Draw(img)
-    c = (24, 24)
-    glow(img, c, 20, (120, 220, 255), 90)
-    disc(d, c, 13, (40, 44, 56, 235), INK, 2.0)
+    c = (28, 28)
+    glow(img, c, 26, (110, 210, 255), 130)
+    rrect(d, (8, 8, 48, 48), 10, (34, 40, 56, 245), (120, 220, 255, 255), 2.4)
+    rrect(d, (12, 12, 44, 44), 7, (22, 26, 38, 255), (60, 120, 160, 160), 1.2)
     w, origin, _ = weapon(kind)
-    w = w.resize((int(w.width * 0.55), int(w.height * 0.55)), Image.LANCZOS)
-    img.alpha_composite(w, (int(sp(c[0]) - w.width / 2), int(sp(c[1]) - w.height / 2)))
+    sil = Image.new("RGBA", w.size, (0, 0, 0, 0))
+    a = w.split()[3]
+    white = Image.new("RGBA", w.size, (238, 246, 255, 255))
+    sil.paste(white, (0, 0), a)
+    sil = sil.crop((int(origin[0] - 20), 0, int(origin[0] + 24), w.height))
+    sil = sil.resize((int(sil.width * 0.8), int(sil.height * 0.8)), Image.LANCZOS)
+    img.alpha_composite(sil, (int(sp(c[0]) - sil.width / 2), int(sp(c[1]) - sil.height / 2)))
     return down(img)
 
 
@@ -222,6 +229,63 @@ def vignette(w=640, h=360):
     return img
 
 
+
+
+def shadow():
+    img = canvas(96, 32)
+    d = ImageDraw.Draw(img)
+    for i in range(16, 0, -1):
+        f = i / 16
+        a = int(120 * (1 - f) ** 1.4)
+        d.ellipse([P((48 - 40 * f, 16 - 13 * f))[0], P((48 - 40 * f, 16 - 13 * f))[1],
+                   P((48 + 40 * f, 16 + 13 * f))[0], P((48 + 40 * f, 16 + 13 * f))[1]],
+                  fill=(6, 5, 9, a))
+    return down(img)
+
+
+def flame_frames():
+    out = []
+    for i in range(3):
+        img = canvas(28, 48)
+        d = ImageDraw.Draw(img)
+        w = 7 + i % 2
+        h = 26 + (i * 3) % 8
+        d.polygon([P((14, 46)), P((14 - w, 46 - h * 0.55)), P((14, 46 - h)),
+                   P((14 + w, 46 - h * 0.55))], fill=(255, 150, 52, 255))
+        d.polygon([P((14, 46)), P((14 - w * 0.55, 46 - h * 0.45)), P((14, 46 - h * 0.78)),
+                   P((14 + w * 0.55, 46 - h * 0.45))], fill=(255, 214, 120, 255))
+        d.ellipse([P((11, 38))[0], P((11, 38))[1], P((17, 46))[0], P((17, 46))[1]],
+                  fill=(255, 248, 210, 235))
+        glow(img, (14, 30), 12, (255, 170, 70), 120)
+        out.append(down(img))
+    return out
+
+
+def dust():
+    img = canvas(24, 24)
+    d = ImageDraw.Draw(img)
+    for r, a in [(11, 40), (8, 70), (5, 110)]:
+        d.ellipse([P((12 - r, 12 - r))[0], P((12 - r, 12 - r))[1],
+                   P((12 + r, 12 + r))[0], P((12 + r, 12 + r))[1]], fill=(196, 190, 178, a))
+    return down(img)
+
+
+def chip():
+    img = canvas(14, 14)
+    d = ImageDraw.Draw(img)
+    d.polygon([P((3, 9)), P((7, 3)), P((11, 8)), P((6, 12))], fill=(118, 106, 136, 255),
+              outline=(40, 34, 52, 255))
+    return down(img)
+
+
+def hitmark():
+    img = canvas(40, 40)
+    d = ImageDraw.Draw(img)
+    for a, b in [((11, 11), (17, 17)), ((29, 11), (23, 17)), ((11, 29), (17, 23)), ((29, 29), (23, 23))]:
+        capsule(d, a, b, 1.9, (255, 96, 96, 240), (30, 12, 16, 220), lw=1.0)
+    return down(img)
+
+
 def main(out):
     manifest = {}
     for kind in ["pistol", "smg", "shotgun", "rocket", "blade"]:
@@ -249,6 +313,12 @@ def main(out):
     for ic in ["jet", "jump", "swap"]:
         button(ic).save(os.path.join(ui, f"btn_{ic}.png"))
     crosshair().save(os.path.join(ui, "crosshair.png"))
+    shadow().save(os.path.join(out, "shadow.png"))
+    for i, f in enumerate(flame_frames()):
+        f.save(os.path.join(out, "flame_%d.png" % i))
+    dust().save(os.path.join(out, "dust.png"))
+    chip().save(os.path.join(out, "chip.png"))
+    hitmark().save(os.path.join(ui, "hitmark.png"))
     vignette().save(os.path.join(ui, "vignette.png"))
     print("gear ok")
 

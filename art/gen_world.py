@@ -77,6 +77,39 @@ def tile_top(variant):
     return img
 
 
+def far_layer():
+    W = H = 1024
+    img = Image.new("RGBA", (W, H), (16, 14, 22, 255))
+    d = ImageDraw.Draw(img)
+    for row in range(0, H, 32):
+        for col in range(0, W, 32):
+            v = ((col * 7 + row * 13) % 17)
+            if v < 6:
+                d.rectangle([col, row, col + 32, row + 32], fill=(19, 17, 26, 255))
+        d.line([(0, row), (W, row)], fill=(13, 11, 18, 255), width=1)
+    for ax in range(60, W, 220):
+        d.arc([ax - 70, 430, ax + 70, 720], 180, 360, fill=(26, 23, 35, 255), width=14)
+        d.line([(ax - 70, 560), (ax - 70, H)], fill=(26, 23, 35, 255), width=14)
+        d.line([(ax + 70, 560), (ax + 70, H)], fill=(26, 23, 35, 255), width=14)
+    return img.filter(ImageFilter.GaussianBlur(2.5))
+
+
+def mid_layer():
+    W = H = 1024
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for ax in range(120, W, 300):
+        # arch with real thickness: outer stone band, inner shadow
+        d.arc([ax - 110, 300, ax + 110, 560], 180, 360, fill=(46, 40, 58, 255), width=34)
+        d.arc([ax - 110, 300, ax + 110, 560], 180, 360, fill=(30, 26, 40, 255), width=10)
+        d.line([(ax - 110, 430), (ax - 110, H)], fill=(46, 40, 58, 255), width=34)
+        d.line([(ax + 110, 430), (ax + 110, H)], fill=(46, 40, 58, 255), width=34)
+        for yy in range(440, H, 26):
+            d.line([(ax - 126, yy), (ax - 94, yy)], fill=(26, 23, 35, 255), width=3)
+            d.line([(ax + 94, yy), (ax + 126, yy)], fill=(26, 23, 35, 255), width=3)
+    return img.filter(ImageFilter.GaussianBlur(0.8))
+
+
 def build_map():
     grid = [[0] * MW for _ in range(MH)]
     for (x, y, w, h) in SOLIDS:
@@ -129,8 +162,8 @@ def build_map():
             if y == MH - 1 or not grid[y + 1][x]:
                 d.line([(x * TILE, y * TILE + TILE - 2), (x * TILE + TILE, y * TILE + TILE - 2)],
                        fill=(14, 12, 19, 255), width=4)
-                d.rectangle([x * TILE, y * TILE + TILE, x * TILE + TILE, y * TILE + TILE + 18],
-                            fill=(19, 16, 25, 255))
+                d.rectangle([x * TILE, y * TILE + TILE, x * TILE + TILE, y * TILE + TILE + 12],
+                            fill=(27, 24, 35, 255))
             if x == 0 or not grid[y][x - 1]:
                 d.line([(x * TILE + 2, y * TILE), (x * TILE + 2, y * TILE + TILE)], fill=(16, 14, 22, 255), width=4)
             if x == MW - 1 or not grid[y][x + 1]:
@@ -144,6 +177,19 @@ def build_map():
         glow(map_img, (cx, cy), 62, (255, 158, 64), 235)
         d.ellipse([cx - 5, cy - 10, cx + 5, cy + 4], fill=(255, 196, 96, 255), outline=(120, 60, 24, 255))
         d.ellipse([cx - 2, cy - 6, cx + 2, cy + 2], fill=(255, 244, 200, 255))
+    # cracks and moss on the stone faces
+    for i in range(160):
+        cx = (i * 733) % W
+        cy = (i * 401) % H
+        if grid[min(MH - 1, cy // TILE)][min(MW - 1, cx // TILE)] == 0:
+            continue
+        d.line([(cx, cy), (cx + 7, cy + 9), (cx + 4, cy + 17)], fill=(30, 26, 40, 255), width=2)
+    for i in range(70):
+        mx = (i * 1217) % W
+        my = (i * 887) % H
+        if grid[min(MH - 1, my // TILE)][min(MW - 1, mx // TILE)] == 0:
+            continue
+        d.ellipse([mx, my, mx + 12, my + 5], fill=(58, 78, 56, 200))
     # rubble and bones on the floor
     for i in range(90):
         rx = (i * 977) % W
@@ -170,6 +216,8 @@ def main(out_sprites, out_bg):
     img, grid = build_map()
     img.save(os.path.join(out_bg, "map_catacombs.png"))
     light_soft().save(os.path.join(out_sprites, "light_soft.png"))
+    far_layer().save(os.path.join(out_bg, "bg_far.png"))
+    mid_layer().save(os.path.join(out_bg, "bg_mid.png"))
     data = {
         "tile": TILE, "w": MW, "h": MH,
         "image": "res://assets/bg/map_catacombs.png",
