@@ -48,26 +48,30 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
           $ANDROID_HOME/build-tools/36.1.0/aapt2 version
 
+      # The editor pass builds .godot/ and the global class cache; without it
+      # nothing with class_name resolves and the game cannot start.
+      - name: Import assets (editor pass)
+        run: |
+          timeout 300 godot --headless --path . --editor --quit || true
+          ls .godot | head
+
       - name: Headless test pass
         run: |
-          godot --headless --path . -- --test 2>&1 | tee /tmp/test.log
+          timeout 240 godot --headless --path . -- --test 2>&1 | tee /tmp/test.log
           grep -q TESTS_DONE /tmp/test.log
-
-      - name: Import assets
-        run: godot --headless --path . --editor --quit || true
 
       - name: Export arm64
         run: |
           sed -i 's/^architectures\/armeabi-v7a=true/architectures\/armeabi-v7a=false/' export_presets.cfg
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/catacombs-arm64.apk
+          timeout 420 godot --headless --path . --export-debug "Android" build/catacombs-arm64.apk
           cp export_presets.cfg /tmp/preset.bak
 
       - name: Export arm32
         run: |
           sed -i 's/^architectures\/armeabi-v7a=false/architectures\/armeabi-v7a=true/' export_presets.cfg
           sed -i 's/^architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/' export_presets.cfg
-          godot --headless --path . --export-debug "Android" build/catacombs-arm32.apk
+          timeout 420 godot --headless --path . --export-debug "Android" build/catacombs-arm32.apk
           cp /tmp/preset.bak export_presets.cfg
 
       - name: Verify the real APK files with aapt2
