@@ -24,17 +24,22 @@ def weapon(kind):
     d = ImageDraw.Draw(img)
     muzzle = (0, 0)
     if kind == "pistol":
-        rrect(d, (ox - 1, oy - 5, ox + 17, oy + 1), 2.6, STEEL)
-        rrect(d, (ox - 1, oy - 5, ox + 15, oy - 3), 1.2, STEEL_L, lw=1.0)
-        rrect(d, (ox - 3, oy - 2, ox + 4, oy + 10), 2.8, (58, 62, 74, 255))
-        muzzle = (ox + 18, oy - 2)
+        rrect(d, (ox - 2, oy - 7, ox + 22, oy + 2), 3.0, STEEL)
+        rrect(d, (ox - 2, oy - 7, ox + 20, oy - 4), 1.4, STEEL_L, lw=1.0)
+        rrect(d, (ox + 6, oy - 6, ox + 13, oy - 4), 0.8, (232, 236, 246, 255), lw=0.6)
+        rrect(d, (ox - 4, oy - 2, ox + 6, oy + 13), 3.0, (52, 56, 70, 255))
+        rrect(d, (ox + 1, oy + 2, ox + 4, oy + 11), 1.0, (78, 84, 100, 255), lw=0.8)
+        rrect(d, (ox + 20, oy - 4, ox + 26, oy - 1), 1.2, (72, 76, 92, 255), lw=1.0)
+        muzzle = (ox + 27, oy - 2.5)
     elif kind == "smg":
-        rrect(d, (ox - 2, oy - 6, ox + 22, oy + 1), 2.6, STEEL)
-        rrect(d, (ox - 2, oy - 6, ox + 20, oy - 4), 1.2, STEEL_L, lw=1.0)
-        rrect(d, (ox + 6, oy + 1, ox + 12, oy + 11), 2.0, (58, 62, 74, 255))
-        rrect(d, (ox - 8, oy - 4, ox - 1, oy + 2), 2.2, STEEL_L)
-        capsule(d, (ox + 22, oy - 2.5), (ox + 27, oy - 2.5), 1.6, (58, 62, 74, 255), lw=1.4)
-        muzzle = (ox + 28, oy - 2.5)
+        rrect(d, (ox - 3, oy - 8, ox + 26, oy + 2), 3.0, STEEL)
+        rrect(d, (ox - 3, oy - 8, ox + 24, oy - 5), 1.4, STEEL_L, lw=1.0)
+        rrect(d, (ox + 8, oy - 7, ox + 18, oy - 5), 0.8, (232, 236, 246, 255), lw=0.6)
+        rrect(d, (ox + 7, oy + 2, ox + 14, oy + 15), 2.4, (52, 56, 70, 255))
+        rrect(d, (ox - 11, oy - 5, ox - 2, oy + 3), 2.6, STEEL_L)
+        capsule(d, (ox + 26, oy - 3), (ox + 32, oy - 3), 1.8, (52, 56, 70, 255), lw=1.4)
+        capsule(d, (ox + 2, oy - 4), (ox + 6, oy - 4), 1.0, (120, 126, 146, 255), lw=0.6)
+        muzzle = (ox + 33, oy - 3)
     elif kind == "shotgun":
         capsule(d, (ox - 1, oy - 4.2), (ox + 26, oy - 4.2), 2.2, STEEL, lw=1.6)
         capsule(d, (ox - 1, oy - 0.6), (ox + 24, oy - 0.6), 2.0, STEEL, lw=1.6)
@@ -284,6 +289,16 @@ def chip():
     return down(img)
 
 
+def ring():
+    img = canvas(128, 128)
+    d = ImageDraw.Draw(img)
+    for r, wd, a in [(54, 6, 210), (48, 3, 120)]:
+        d.ellipse([P((64 - r, 64 - r))[0], P((64 - r, 64 - r))[1],
+                   P((64 + r, 64 + r))[0], P((64 + r, 64 + r))[1]],
+                  outline=(255, 226, 178, a), width=int(sp(wd)))
+    return down(img)
+
+
 def hitmark():
     img = canvas(40, 40)
     d = ImageDraw.Draw(img)
@@ -325,6 +340,7 @@ def main(out):
     dust().save(os.path.join(out, "dust.png"))
     chip().save(os.path.join(out, "chip.png"))
     hitmark().save(os.path.join(ui, "hitmark.png"))
+    ring().save(os.path.join(out, "ring.png"))
     vignette().save(os.path.join(ui, "vignette.png"))
     print("gear ok")
 

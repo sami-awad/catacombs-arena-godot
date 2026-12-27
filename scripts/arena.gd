@@ -64,6 +64,17 @@ func _ready() -> void:
 	_map_sprite.centered = false
 	_map_sprite.z_index = -10
 	add_child(_map_sprite)
+	# a screen-pinned frame of broken arches and chains above the world
+	var fg := CanvasLayer.new()
+	fg.layer = 2
+	var frame := TextureRect.new()
+	frame.texture = load("res://assets/bg/bg_frame.png")
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fg.add_child(frame)
+	add_child(fg)
 	# ambient darkness so the torches actually light the stone
 	var amb := CanvasModulate.new()
 	amb.color = Color(0.95, 0.93, 1.0)

@@ -12,6 +12,7 @@ boot_splash/bg_color=Color(0.06, 0.05, 0.08, 1)
 [autoload]
 
 Cfg="*res://scripts/config.gd"
+Tune="*res://scripts/tuning.gd"
 Sfx="*res://scripts/audio.gd"
 Net="*res://scripts/net.gd"
 

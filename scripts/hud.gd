@@ -2,7 +2,7 @@ class_name GameHud
 extends CanvasLayer
 ## Dual-stick touch controls plus the in-match HUD. Both sticks are analogue:
 ## the left stick scales walk to run, the right stick aims and fires at full
-## extension (Cfg.FIRE_THRESHOLD).
+## extension (Tune.fire_threshold).
 
 signal leave_pressed
 
@@ -13,7 +13,7 @@ var move_center := Vector2(210, 520)
 var move_vec := Vector2.ZERO
 var aim_center := Vector2(1070, 520)
 var aim_vec := Vector2.ZERO
-var knob_radius := 84.0
+var knob_radius := 84.0  # set from Tune at runtime
 var base_radius := 120.0
 
 var _move_touch := -1
@@ -248,24 +248,24 @@ func _process(_delta: float) -> void:
 	var ab := aim_center
 	_move_base.position = mb
 	_aim_base.position = ab
-	_move_knob.position = mb + move_vec * knob_radius
-	_aim_knob.position = ab + aim_vec * knob_radius
+	_move_knob.position = mb + move_vec * Tune.move_knob_radius
+	_aim_knob.position = ab + aim_vec * Tune.aim_knob_radius
 	_move_base.modulate.a = 0.85 if _move_active else 0.45
 	_aim_base.modulate.a = 0.85 if _aim_active else 0.45
-	_aim_knob.modulate = Color(1, 0.55, 0.55) if aim_vec.length() >= Cfg.FIRE_THRESHOLD else Color(1, 1, 1)
+	_aim_knob.modulate = Color(1, 0.55, 0.55) if aim_vec.length() >= Tune.fire_threshold else Color(1, 1, 1)
 	_btn_jet.position = Vector2(1160, 300)
 	_btn_jump.position = Vector2(1010, 190)
 	_btn_swap.position = Vector2(1160, 140)
 	_btn_jet.modulate.a = 0.95 if _jet else 0.5
 	_btn_jump.modulate.a = 0.95 if _jump else 0.5
 	# health and fuel as segments
-	var hp_frac := clampf(p.hp / Cfg.MAX_HP, 0.0, 1.0)
+	var hp_frac := clampf(p.hp / Tune.max_hp, 0.0, 1.0)
 	var on := int(ceil(hp_frac * 10.0))
 	var hp_col := Color(0.35, 0.82, 0.42) if hp_frac > 0.6 else (Color(0.98, 0.74, 0.30) if hp_frac > 0.3 else Color(0.90, 0.26, 0.30))
 	for i in _hp_segs.size():
 		var seg: ColorRect = _hp_segs[i]
 		seg.color = hp_col if i < on else Color(0.16, 0.14, 0.2, 0.85)
-	var fuel_on := int(ceil(clampf(p.fuel / Cfg.FUEL_MAX, 0.0, 1.0) * 10.0))
+	var fuel_on := int(ceil(clampf(p.fuel / Tune.fuel_max, 0.0, 1.0) * 10.0))
 	for i in _fuel_segs.size():
 		var seg2: ColorRect = _fuel_segs[i]
 		seg2.color = Color(0.98, 0.74, 0.30) if i < fuel_on else Color(0.16, 0.14, 0.2, 0.85)
@@ -312,7 +312,7 @@ func input_state() -> Dictionary:
 		"mx": move_vec.x,
 		"ax": aim_vec.x,
 		"ay": aim_vec.y,
-		"fire": aim_vec.length() >= Cfg.FIRE_THRESHOLD,
+		"fire": aim_vec.length() >= Tune.fire_threshold,
 		"jump": _jump,
 		"jet": _jet,
 		"swap": _swap_edge,
@@ -368,9 +368,9 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var pos: Vector2 = event.position
 		if event.index == _move_touch:
-			move_vec = ((pos - move_center) / knob_radius).limit_length(1.0)
+			move_vec = ((pos - move_center) / Tune.move_knob_radius).limit_length(1.0)
 		elif event.index == _aim_touch:
-			aim_vec = ((pos - aim_center) / knob_radius).limit_length(1.0)
+			aim_vec = (((pos - aim_center) / Tune.aim_knob_radius) * Tune.aim_sensitivity).limit_length(1.0)
 
 
 ## Test hook: drives a stick without touch hardware, same code path as a thumb.

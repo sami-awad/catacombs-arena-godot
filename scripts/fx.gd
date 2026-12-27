@@ -133,6 +133,17 @@ static func explosion(parent: Node, pos: Vector2) -> void:
 	light.position = pos
 	parent.add_child(light)
 	sparks(parent, pos, 22, 1.6)
+	var ring := Sprite2D.new()
+	ring.texture = _tex("ring")
+	ring.position = pos
+	ring.scale = Vector2(0.3, 0.3)
+	ring.modulate = Color(1, 1, 1, 0.95)
+	ring.z_index = 8
+	parent.add_child(ring)
+	var tw := ring.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ring, "scale", Vector2(2.6, 2.6), 0.42)
+	tw.tween_property(ring, "modulate:a", 0.0, 0.42)
 	var tree := parent.get_tree()
 	tree.create_timer(0.55).timeout.connect(func():
 		if is_instance_valid(s): s.queue_free()

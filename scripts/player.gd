@@ -17,8 +17,8 @@ var display_name := "Player"
 var is_local := false
 var is_bot := false
 
-var hp := Cfg.MAX_HP
-var fuel := Cfg.FUEL_MAX
+var hp := 100.0
+var fuel := 100.0
 var alive := true
 var aim := 0.0
 var facing := 1
@@ -191,24 +191,24 @@ func step(inp: Dictionary, delta: float) -> void:
 
 	# analogue move: short drag walks, full extension runs
 	var target := 0.0
-	if absf(mx) > 0.04:
-		var mag := clampf((absf(mx) - 0.04) / 0.96, 0.0, 1.0)
-		var curved := pow(mag, 0.82)
-		target = signf(mx) * lerpf(Cfg.WALK_SPEED, Cfg.RUN_SPEED, curved)
-	var accel := Cfg.ACCEL_GROUND if is_on_floor() else Cfg.ACCEL_AIR
+	if absf(mx) > Tune.move_deadzone:
+		var mag := clampf((absf(mx) - Tune.move_deadzone) / (1.0 - Tune.move_deadzone), 0.0, 1.0)
+		var curved := pow(mag, Tune.move_curve_exp)
+		target = signf(mx) * lerpf(Tune.walk_speed, Tune.run_speed, curved)
+	var accel := Tune.accel_ground if is_on_floor() else Tune.accel_air
 	if absf(target) > 1.0:
 		velocity.x = move_toward(velocity.x, target, accel * delta)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, Cfg.FRICTION * delta)
+		velocity.x = move_toward(velocity.x, 0.0, Tune.friction * delta)
 
-	if amag > 0.12:
+	if amag > Tune.aim_deadzone:
 		aim = atan2(ay, ax)
 		facing = 1 if ax >= 0.0 else -1
 
 	# jump
 	var jump := bool(inp.get("jump", false))
 	if jump and not _prev_jump and is_on_floor():
-		velocity.y = Cfg.JUMP_VELOCITY
+		velocity.y = Tune.jump_velocity
 		Sfx.play("click", global_position, -18.0)
 	_prev_jump = jump
 
@@ -216,14 +216,14 @@ func step(inp: Dictionary, delta: float) -> void:
 	var jet := bool(inp.get("jet", false))
 	var jetting := false
 	if jet and fuel > 0.5:
-		velocity.y = maxf(velocity.y - Cfg.JET_ACCEL * delta, Cfg.JET_MAX_UP)
-		fuel = maxf(0.0, fuel - Cfg.FUEL_DRAIN * delta)
+		velocity.y = maxf(velocity.y - Tune.jet_accel * delta, Tune.jet_max_up)
+		fuel = maxf(0.0, fuel - Tune.fuel_drain * delta)
 		fuel_idle = 0.0
 		jetting = true
 	else:
 		fuel_idle += delta
-		if fuel_idle > Cfg.FUEL_REGEN_DELAY:
-			fuel = minf(Cfg.FUEL_MAX, fuel + Cfg.FUEL_REGEN * delta)
+		if fuel_idle > Tune.fuel_regen_delay:
+			fuel = minf(Tune.fuel_max, fuel + Tune.fuel_regen * delta)
 	flame.emitting = jetting
 	jet_fire.visible = jetting
 	if jetting and not jet_fire.is_playing():
@@ -233,7 +233,7 @@ func step(inp: Dictionary, delta: float) -> void:
 	elif not jetting and jet_snd.playing:
 		jet_snd.stop()
 
-	velocity.y = minf(velocity.y + Cfg.GRAVITY * delta, Cfg.MAX_FALL)
+	velocity.y = minf(velocity.y + Tune.gravity * delta, Tune.max_fall)
 
 	# swap slots
 	if bool(inp.get("swap", false)) and weapons[1] != "":
@@ -316,7 +316,7 @@ func apply_hurt(hp_left: float) -> void:
 func die() -> void:
 	alive = false
 	deaths += 1
-	respawn_t = Cfg.RESPAWN_TIME
+	respawn_t = Tune.respawn_time
 	sprite.play("death")
 	sprite.modulate = Color(1, 1, 1, 0.85)
 	collision_layer = 0
@@ -328,11 +328,11 @@ func die() -> void:
 func respawn(pos: Vector2) -> void:
 	global_position = pos
 	velocity = Vector2.ZERO
-	hp = Cfg.MAX_HP
-	fuel = Cfg.FUEL_MAX
+	hp = Tune.max_hp
+	fuel = Tune.fuel_max
 	alive = true
 	respawn_t = 0.0
-	spawn_protect = 1.2
+	spawn_protect = Tune.spawn_protect
 	collision_layer = 2
 	sprite.modulate = Color(1, 1, 1)
 	sprite.play("idle")
@@ -353,7 +353,7 @@ func _process(delta: float) -> void:
 			_anim = want
 			sprite.play(want)
 		if want == "run":
-			sprite.speed_scale = clampf(spd / Cfg.RUN_SPEED, 0.6, 1.6)
+			sprite.speed_scale = clampf(spd / Tune.run_speed, 0.6, 1.6)
 		else:
 			sprite.speed_scale = 1.0
 	sprite.flip_h = facing < 0

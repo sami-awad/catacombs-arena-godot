@@ -32,24 +32,8 @@ const WEAPONS := {
 	},
 }
 
-# Movement tuning shared by host simulation and client prediction.
-const RUN_SPEED := 360.0
-const WALK_SPEED := 120.0
-const ACCEL_GROUND := 2600.0
-const ACCEL_AIR := 1500.0
-const FRICTION := 2200.0
-const GRAVITY := 2100.0
-const MAX_FALL := 1250.0
-const JUMP_VELOCITY := -700.0
-const JET_ACCEL := 2650.0
-const JET_MAX_UP := -520.0
-const FUEL_MAX := 100.0
-const FUEL_DRAIN := 46.0
-const FUEL_REGEN := 24.0
-const FUEL_REGEN_DELAY := 0.45
-const MAX_HP := 100.0
-const RESPAWN_TIME := 2.6
-const FIRE_THRESHOLD := 0.92   # right stick extension that pulls the trigger
+# Feel values (movement, jetpack, aiming, camera) live in scripts/tuning.gd.
+# Weapon stats and match settings live here.
 
 # ---- match settings (host owned) ----
 var enabled := {"pistol": true, "smg": true, "shotgun": true, "rocket": true, "blade": true}

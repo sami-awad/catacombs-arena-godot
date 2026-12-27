@@ -11,18 +11,18 @@ var zoom_target := 1.0
 
 func _ready() -> void:
 	position_smoothing_enabled = false
-	zoom = Vector2(1.85, 1.85)
+	zoom = Vector2(Tune.camera_zoom, Tune.camera_zoom)
 	process_priority = 10
 
 
 func add_shake(amount: float) -> void:
-	shake = minf(shake + amount, 1.0)
+	shake = minf(shake + amount * Tune.camera_shake, 1.0)
 
 
 func _process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
-	var want_look := Vector2(cos(target.aim), sin(target.aim)) * 90.0
+	var want_look := Vector2(cos(target.aim), sin(target.aim)) * Tune.camera_lookahead
 	if not target.alive:
 		want_look = Vector2.ZERO
 	look = look.lerp(want_look, 1.0 - exp(-6.0 * delta))
@@ -36,6 +36,6 @@ func _process(delta: float) -> void:
 		shake = maxf(0.0, shake - delta * 2.6)
 	else:
 		offset = Vector2.ZERO
-	var speed: float = absf(target.velocity.x) / Cfg.RUN_SPEED if target.alive else 0.0
-	zoom_target = lerpf(1.85, 1.72, clampf(speed, 0.0, 1.0))
+	var speed: float = absf(target.velocity.x) / Tune.run_speed if target.alive else 0.0
+	zoom_target = lerpf(Tune.camera_zoom, Tune.camera_zoom_run, clampf(speed, 0.0, 1.0))
 	zoom = zoom.lerp(Vector2(zoom_target, zoom_target), 1.0 - exp(-3.0 * delta))

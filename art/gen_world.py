@@ -126,6 +126,59 @@ def mid_layer():
     return img.filter(ImageFilter.GaussianBlur(1.0))
 
 
+def near_layer():
+    """Foreground silhouettes that frame the shot: a broken arch overhead,
+    chains and a hanging cage. Kept near black so gameplay stays readable."""
+    W = H = 1024
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    ink = (9, 8, 13, 235)
+    # heavy broken arch across the top
+    d.arc([-160, -420, 420, 200], 20, 150, fill=ink, width=54)
+    d.arc([640, -380, 1180, 180], 30, 160, fill=ink, width=46)
+    d.rectangle([0, 0, W, 34], fill=ink)
+    # hanging chains
+    for cx in (180, 470, 760, 980):
+        for k in range(7):
+            yy = 30 + k * 34
+            d.ellipse([cx - 6, yy, cx + 6, yy + 26], outline=ink, width=6)
+    # a hanging cage
+    cx, cy = 300, 150
+    d.arc([cx - 34, cy - 30, cx + 34, cy + 30], 200, 340, fill=ink, width=9)
+    for k in range(4):
+        d.line([(cx - 26 + k * 17, cy - 6), (cx - 20 + k * 15, cy + 74)], fill=ink, width=7)
+    d.arc([cx - 30, cy + 52, cx + 30, cy + 96], 0, 180, fill=ink, width=9)
+    # corner darkness
+    for i in range(120):
+        a = int(120 * (1 - i / 120) ** 2)
+        d.line([(0, i), (W, i)], fill=(6, 5, 9, a), width=1)
+    return img
+
+
+def frame_layer(W=1280, H=720):
+    """Screen-pinned frame: broken arches and chains at the top edge, dark
+    corners at the bottom. Frames every shot without covering the play area."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    ink = (8, 7, 12, 225)
+    d.rectangle([0, 0, W, 22], fill=ink)
+    d.arc([-180, -300, 360, 150], 15, 165, fill=ink, width=44)
+    d.arc([880, -320, 1400, 140], 10, 160, fill=ink, width=40)
+    d.arc([420, -420, 860, 60], 20, 160, fill=ink, width=34)
+    for cx in (150, 300, 640, 1000, 1140):
+        for k in range(6):
+            yy = 22 + k * 30
+            d.ellipse([cx - 5, yy, cx + 5, yy + 22], outline=(10, 9, 14, 190), width=5)
+    cx, cy = 1000, 120
+    d.arc([cx - 30, cy - 26, cx + 30, cy + 26], 200, 340, fill=(10, 9, 14, 210), width=8)
+    for k in range(4):
+        d.line([(cx - 22 + k * 15, cy - 4), (cx - 17 + k * 13, cy + 62)], fill=(10, 9, 14, 210), width=6)
+    for i in range(90):
+        a = int(110 * (i / 90) ** 1.7)
+        d.line([(0, H - 90 + i), (W, H - 90 + i)], fill=(6, 5, 9, a), width=1)
+    return img
+
+
 def build_map():
     grid = [[0] * MW for _ in range(MH)]
     for (x, y, w, h) in SOLIDS:
@@ -286,6 +339,8 @@ def main(out_sprites, out_bg):
     light_soft().save(os.path.join(out_sprites, "light_soft.png"))
     far_layer().save(os.path.join(out_bg, "bg_far.png"))
     mid_layer().save(os.path.join(out_bg, "bg_mid.png"))
+    near_layer().save(os.path.join(out_bg, "bg_near.png"))
+    frame_layer().save(os.path.join(out_bg, "bg_frame.png"))
     data = {
         "tile": TILE, "w": MW, "h": MH,
         "image": "res://assets/bg/map_catacombs.png",
