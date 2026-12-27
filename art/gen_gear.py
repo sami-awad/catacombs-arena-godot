@@ -99,10 +99,10 @@ def explosion():
 
 
 def bullet():
-    img = canvas(28, 10)
+    img = canvas(46, 10)
     d = ImageDraw.Draw(img)
-    capsule(d, (2, 5), (22, 5), 2.0, (255, 236, 168, 255), (255, 180, 80, 255), lw=1.2)
-    glow(img, (24, 5), 5, (255, 220, 140), 180)
+    capsule(d, (2, 5), (38, 5), 1.9, (255, 236, 168, 255), (255, 180, 80, 255), lw=1.2)
+    glow(img, (40, 5), 6, (255, 220, 140), 200)
     return down(img)
 
 
@@ -149,21 +149,27 @@ def blade_arc():
 
 
 def pickup(kind):
-    """A floating crate: bright rim, dark face, white weapon silhouette."""
-    img = canvas(56, 56)
+    """A wooden crate sitting in the room, weapon stencilled on the lid."""
+    img = canvas(60, 60)
     d = ImageDraw.Draw(img)
-    c = (28, 28)
-    glow(img, c, 26, (110, 210, 255), 130)
-    rrect(d, (8, 8, 48, 48), 10, (34, 40, 56, 245), (120, 220, 255, 255), 2.4)
-    rrect(d, (12, 12, 44, 44), 7, (22, 26, 38, 255), (60, 120, 160, 160), 1.2)
+    glow(img, (30, 34), 24, (255, 196, 120), 70)
+    rrect(d, (8, 12, 52, 52), 5, (118, 84, 54, 255), (30, 24, 20, 255), 2.6)
+    for i in range(4):
+        yy = 16 + i * 9
+        d.line([P((10, yy)), P((50, yy))], fill=(86, 60, 38, 255), width=int(sp(1.6)))
+        d.line([P((10, yy + 1.6)), P((50, yy + 1.6))], fill=(146, 108, 72, 255), width=int(sp(1.0)))
+    d.line([P((10, 12)), P((50, 12))], fill=(176, 136, 92, 255), width=int(sp(3)))
+    for cx, cy in [(10, 14), (50, 14), (10, 50), (50, 50)]:
+        d.rectangle([P((cx - 2.6, cy - 2.6))[0], P((cx - 2.6, cy - 2.6))[1],
+                     P((cx + 2.6, cy + 2.6))[0], P((cx + 2.6, cy + 2.6))[1]], fill=(72, 72, 84, 255))
     w, origin, _ = weapon(kind)
     sil = Image.new("RGBA", w.size, (0, 0, 0, 0))
     a = w.split()[3]
-    white = Image.new("RGBA", w.size, (238, 246, 255, 255))
+    white = Image.new("RGBA", w.size, (246, 240, 224, 235))
     sil.paste(white, (0, 0), a)
     sil = sil.crop((int(origin[0] - 20), 0, int(origin[0] + 24), w.height))
-    sil = sil.resize((int(sil.width * 0.8), int(sil.height * 0.8)), Image.LANCZOS)
-    img.alpha_composite(sil, (int(sp(c[0]) - sil.width / 2), int(sp(c[1]) - sil.height / 2)))
+    sil = sil.resize((int(sil.width * 0.82), int(sil.height * 0.82)), Image.LANCZOS)
+    img.alpha_composite(sil, (int(sp(30) - sil.width / 2), int(sp(31) - sil.height / 2)))
     return down(img)
 
 

@@ -261,9 +261,10 @@ func _process(_delta: float) -> void:
 	# health and fuel as segments
 	var hp_frac := clampf(p.hp / Cfg.MAX_HP, 0.0, 1.0)
 	var on := int(ceil(hp_frac * 10.0))
+	var hp_col := Color(0.35, 0.82, 0.42) if hp_frac > 0.6 else (Color(0.98, 0.74, 0.30) if hp_frac > 0.3 else Color(0.90, 0.26, 0.30))
 	for i in _hp_segs.size():
 		var seg: ColorRect = _hp_segs[i]
-		seg.color = Color(0.90, 0.26, 0.30) if i < on else Color(0.16, 0.14, 0.2, 0.85)
+		seg.color = hp_col if i < on else Color(0.16, 0.14, 0.2, 0.85)
 	var fuel_on := int(ceil(clampf(p.fuel / Cfg.FUEL_MAX, 0.0, 1.0) * 10.0))
 	for i in _fuel_segs.size():
 		var seg2: ColorRect = _fuel_segs[i]
@@ -378,6 +379,11 @@ func set_stick(which: String, vec: Vector2) -> void:
 		move_vec = vec.limit_length(1.0)
 	else:
 		aim_vec = vec.limit_length(1.0)
+
+
+func flash_hit() -> void:
+	if _hit != null:
+		_hit.modulate.a = 1.0
 
 
 func show_drop_prompt(wid: String) -> void:

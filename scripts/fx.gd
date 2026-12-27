@@ -45,6 +45,49 @@ static func sparks(parent: Node, pos: Vector2, amount := 10, spread := 1.0) -> v
 	t.timeout.connect(func(): if is_instance_valid(p): p.queue_free())
 
 
+static func impact(parent: Node, pos: Vector2, normal := Vector2.UP) -> void:
+	var dust := CPUParticles2D.new()
+	dust.texture = _tex("dust")
+	dust.position = pos
+	dust.emitting = true
+	dust.one_shot = true
+	dust.amount = 5
+	dust.lifetime = 0.5
+	dust.explosiveness = 0.9
+	dust.direction = normal
+	dust.spread = 70.0
+	dust.initial_velocity_min = 30.0
+	dust.initial_velocity_max = 110.0
+	dust.gravity = Vector2(0, -30)
+	dust.scale_amount_min = 0.6
+	dust.scale_amount_max = 1.6
+	dust.color = Color(0.78, 0.74, 0.7, 0.5)
+	dust.z_index = 3
+	parent.add_child(dust)
+	var chips := CPUParticles2D.new()
+	chips.texture = _tex("chip")
+	chips.position = pos
+	chips.emitting = true
+	chips.one_shot = true
+	chips.amount = 7
+	chips.lifetime = 0.6
+	chips.explosiveness = 1.0
+	chips.direction = normal
+	chips.spread = 55.0
+	chips.initial_velocity_min = 90.0
+	chips.initial_velocity_max = 260.0
+	chips.gravity = Vector2(0, 1100)
+	chips.angular_velocity_min = -360.0
+	chips.angular_velocity_max = 360.0
+	chips.scale_amount_min = 0.6
+	chips.scale_amount_max = 1.2
+	chips.z_index = 4
+	parent.add_child(chips)
+	parent.get_tree().create_timer(1.0).timeout.connect(func():
+		if is_instance_valid(dust): dust.queue_free()
+		if is_instance_valid(chips): chips.queue_free())
+
+
 static func shell(parent: Node, pos: Vector2, dir: Vector2) -> void:
 	var p := CPUParticles2D.new()
 	p.texture = _tex("shell")

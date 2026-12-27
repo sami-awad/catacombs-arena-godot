@@ -66,7 +66,7 @@ func _ready() -> void:
 	add_child(_map_sprite)
 	# ambient darkness so the torches actually light the stone
 	var amb := CanvasModulate.new()
-	amb.color = Color(0.84, 0.82, 0.92)
+	amb.color = Color(0.95, 0.93, 1.0)
 	add_child(amb)
 	_solids = StaticBody2D.new()
 	_solids.collision_layer = 1
@@ -354,6 +354,12 @@ func melee_sweep(attacker: Player, origin: Vector2, dir: Vector2, reach: float, 
 			p.take_damage(dmg, attacker.id)
 
 
+func note_hit(victim: Player, from_id: int) -> void:
+	if not is_host:
+		return
+	Net.send_event("hit", {"to": from_id, "at": victim.id}, false)
+
+
 func kill_player(victim: Player, killer_id: int) -> void:
 	if not is_host:
 		return
@@ -511,6 +517,9 @@ func _on_event(kind: String, data: Dictionary) -> void:
 			if not is_host:
 				var sp2: Array = data.get("pos", [0, 0])
 				Fx.flash(_fx_root, Vector2(float(sp2[0]), float(sp2[1])), float(data.get("a", 0.0)), 0)
+		"hit":
+			if int(data.get("to", 0)) == Net.local_id and hud != null:
+				hud.flash_hit()
 		"pickup":
 			var p2: Player = players.get(int(data.get("id", 0)))
 			if p2 != null:

@@ -31,7 +31,33 @@ def lim(origin, a1, l1, a2, l2):
     return j, e
 
 
+def darken(c, f):
+    return (int(c[0] * f), int(c[1] * f), int(c[2] * f), c[3] if len(c) > 3 else 255)
+
+
+def lighten(c, f):
+    return (min(255, int(c[0] + (255 - c[0]) * f)), min(255, int(c[1] + (255 - c[1]) * f)),
+            min(255, int(c[2] + (255 - c[2]) * f)), c[3] if len(c) > 3 else 255)
+
+
+def limb(d, p1, p2, r, base, lw=2.4, lit=0.5):
+    """Shaded capsule: ink outline, base tone, a lit band and a shade band."""
+    capsule(d, p1, p2, r, base, INK, lw)
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    L = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / L, dx / L
+    if nx * -0.7 + ny * -0.7 < 0:
+        nx, ny = -nx, -ny
+    o = r * 0.40
+    capsule(d, (p1[0] + nx * o, p1[1] + ny * o), (p2[0] + nx * o, p2[1] + ny * o),
+            r * lit, lighten(base, 0.42), lighten(base, 0.42), 0.0)
+    capsule(d, (p1[0] - nx * o, p1[1] - ny * o), (p2[0] - nx * o, p2[1] - ny * o),
+            r * 0.40, darken(base, 0.55), darken(base, 0.55), 0.0)
+
+
 def draw_figure(accent, pose):
+    """A hooded fighter: hood, mask, jacket, belt, shoulder and knee plates,
+    boots and a jetpack. Lit from the upper left, shaded to the lower right."""
     img = canvas(CELL, CELL)
     d = ImageDraw.Draw(img)
     lean = math.radians(pose.get("lean", 0.0))
@@ -39,19 +65,22 @@ def draw_figure(accent, pose):
     off = pose.get("off", (0.0, 0.0))
 
     def tf(p):
-        # lean the upper body, then rotate the whole figure about the pelvis,
-        # then place it in the cell.
-        if p[1] <= PELVIS_Y:
-            q = rot_local(p, lean)
-        else:
-            q = p
+        q = rot_local(p, lean) if p[1] <= PELVIS_Y else p
         q = rot_local(q, rot)
-        return (FEET[0] + q[0] + off[0], FEET[1] + PELVIS_Y + q[1] - PELVIS_Y + off[1])
+        return (FEET[0] + q[0] + off[0], FEET[1] + q[1] + off[1])
+
+    jacket = accent
+    jacket_d = darken(accent, 0.72)
+    cloth = (92, 88, 116, 255)
+    cloth_d = darken(cloth, 0.6)
+    glove = (104, 100, 128, 255)
+    boot = (62, 58, 78, 255)
+    paper = PAPER
 
     pelvis = (0.0, PELVIS_Y)
     neck = (0.0, PELVIS_Y - TORSO)
     shoulder = (0.0, PELVIS_Y - TORSO + 2.0)
-    head = (0.0, PELVIS_Y - TORSO - 9.0)
+    head = (0.0, PELVIS_Y - TORSO - 10.0)
 
     armF = pose.get("arm_f", (95, 95))
     armB = pose.get("arm_b", (70, 80))
@@ -68,39 +97,70 @@ def draw_figure(accent, pose):
     eF, hF = lim(shF, armF[0], UPARM, armF[1], FOREARM)
     eB, hB = lim(shB, armB[0], UPARM, armB[1], FOREARM)
 
-    # back limbs
-    capsule(d, tf(hipB), tf(kB), 3.2, PAPER_SHADE)
-    capsule(d, tf(kB), tf(fB), 2.8, PAPER_SHADE)
-    capsule(d, tf(shB), tf(eB), 2.9, PAPER_SHADE)
-    capsule(d, tf(eB), tf(hB), 2.6, PAPER_SHADE)
-    # jetpack canister on the back
-    jp_a, jp_b = tf((-5.0, PELVIS_Y - 14)), tf((-5.0, PELVIS_Y + 4))
-    capsule(d, jp_a, jp_b, 3.6, (120, 124, 138, 255), lw=2.0)
-    capsule(d, tf((-5.0, PELVIS_Y - 9)), tf((-5.0, PELVIS_Y - 4)), 3.9, accent, lw=1.0)
+    # ---- back layer ----
+    limb(d, tf(hipB), tf(kB), 3.5, cloth_d, 2.2)
+    limb(d, tf(kB), tf(fB), 3.1, cloth_d, 2.2)
+    # jetpack: canister with straps and a nozzle
+    jp_a, jp_b = tf((-6.5, PELVIS_Y - 16)), tf((-6.5, PELVIS_Y + 2))
+    limb(d, jp_a, jp_b, 4.2, (92, 98, 116, 255), 2.2)
+    capsule(d, tf((-6.5, PELVIS_Y - 11)), tf((-6.5, PELVIS_Y - 5)), 4.5, accent, INK, 1.4)
+    capsule(d, tf((-6.5, PELVIS_Y + 2)), tf((-6.5, PELVIS_Y + 5)), 2.6, (60, 62, 76, 255), INK, 1.2)
+    limb(d, tf(shB), tf(eB), 3.0, jacket_d, 2.2)
+    limb(d, tf(eB), tf(hB), 2.8, glove, 2.2)
+    disc(d, tf(hB), 3.0, glove, INK, 1.8)
 
-    # torso
-    capsule(d, tf(pelvis), tf(neck), 5.6, accent)
-    # front leg + arm
-    capsule(d, tf(hipF), tf(kF), 3.4, PAPER)
-    capsule(d, tf(kF), tf(fF), 3.0, PAPER)
-    # boot
+    # ---- body ----
+    limb(d, tf(pelvis), tf(neck), 6.4, jacket, 2.6)
+    # chest strap and belt
+    capsule(d, tf((-5.5, PELVIS_Y - 14)), tf((5.0, PELVIS_Y - 6)), 1.5, jacket_d, INK, 1.2)
+    capsule(d, tf((-5.8, PELVIS_Y + 1)), tf((5.8, PELVIS_Y + 1)), 2.6, (48, 44, 62, 255), INK, 1.4)
+    capsule(d, tf((3.2, PELVIS_Y + 1)), tf((5.0, PELVIS_Y + 1)), 1.4, (198, 168, 96, 255), INK, 0.8)
+
+    # ---- front leg ----
+    limb(d, tf(hipF), tf(kF), 3.7, cloth, 2.4)
+    disc(d, tf(kF), 3.4, accent, INK, 1.8)
+    limb(d, tf(kF), tf(fF), 3.2, cloth, 2.4)
     bx = tf(fF)
-    capsule(d, (bx[0] - 1.5, bx[1] - 1), (bx[0] + 3.5, bx[1] - 1), 2.6, INK, lw=0.6)
-    capsule(d, tf(shF), tf(eF), 3.1, accent)
-    capsule(d, tf(eF), tf(hF), 2.7, PAPER)
-    # head
-    hp = tf(head)
-    disc(d, hp, 8.4, PAPER)
-    # headband
-    band = [(hp[0] - 8.0, hp[1] - 2.6), (hp[0] + 8.0, hp[1] - 2.6)]
-    capsule(d, band[0], band[1], 2.2, accent, lw=1.2)
-    # scarf tail
-    capsule(d, (hp[0] - 7.0, hp[1] - 2.0), (hp[0] - 13.0, hp[1] + 3.0), 1.8, accent, lw=1.2)
+    capsule(d, (bx[0] - 2.0, bx[1] - 2.0), (bx[0] + 4.6, bx[1] - 2.0), 3.4, boot, INK, 2.0)
+    capsule(d, (bx[0] - 1.0, bx[1] - 3.4), (bx[0] + 4.2, bx[1] - 3.4), 1.0, (96, 92, 110, 255), (96, 92, 110, 255), 0.0)
 
-    highlight(img, tf(pelvis), tf(neck), 5.6)
-    highlight(img, tf(hipF), tf(kF), 3.4)
-    highlight(img, tf(shF), tf(eF), 3.1)
-    return img
+    # ---- front arm ----
+    limb(d, tf(shF), tf(eF), 3.3, jacket, 2.4)
+    disc(d, tf(shF), 3.9, accent, INK, 1.8)
+    limb(d, tf(eF), tf(hF), 3.0, glove, 2.2)
+    disc(d, tf(hF), 3.2, glove, INK, 1.8)
+    # shoulder plate highlight
+    disc(d, (tf(shF)[0] - 1.0, tf(shF)[1] - 1.4), 2.0, lighten(accent, 0.45), lighten(accent, 0.45), 0.0)
+
+    # ---- head: hood + mask + goggles ----
+    hp = tf(head)
+    # hood shell behind the head, pointed at the back
+    d.polygon([P((hp[0] + 9.0, hp[1] - 2.0)), P((hp[0] - 3.0, hp[1] - 12.0)),
+               P((hp[0] - 13.0, hp[1] - 2.0)), P((hp[0] - 10.0, hp[1] + 8.0)),
+               P((hp[0] + 2.0, hp[1] + 9.0))], fill=jacket_d, outline=INK, width=int(sp(2.4)))
+    disc(d, hp, 9.0, paper)
+    # mask over the lower face
+    d.pieslice([P((hp[0] - 9.0, hp[1] - 2.0))[0], P((hp[0] - 9.0, hp[1] - 2.0))[1],
+                P((hp[0] + 9.0, hp[1] + 10.0))[0], P((hp[0] + 9.0, hp[1] + 10.0))[1]],
+               0, 180, fill=(52, 48, 66, 255), outline=INK, width=int(sp(1.8)))
+    # goggles
+    capsule(d, (hp[0] + 1.0, hp[1] - 4.2), (hp[0] + 8.0, hp[1] - 4.2), 2.0, accent, INK, 1.4)
+    capsule(d, (hp[0] + 2.4, hp[1] - 4.6), (hp[0] + 6.4, hp[1] - 4.6), 0.8,
+            lighten(accent, 0.7), lighten(accent, 0.7), 0.0)
+    # hood rim over the forehead
+    capsule(d, (hp[0] - 8.6, hp[1] - 5.4), (hp[0] + 8.2, hp[1] - 5.4), 2.2, jacket_d, INK, 1.6)
+    # scarf tail
+    capsule(d, (hp[0] - 9.0, hp[1] + 1.0), (hp[0] - 15.0, hp[1] + 7.0), 2.0, accent, INK, 1.4)
+    # warm rim so the fighter separates from dark stone at phone size
+    from PIL import ImageFilter as _IF
+    mask = img.split()[3].filter(_IF.MaxFilter(5))
+    rim = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    solid = Image.new("RGBA", img.size, (255, 226, 178, 120))
+    rim.paste(solid, (0, 0), mask)
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.alpha_composite(rim)
+    out.alpha_composite(img)
+    return out
 
 
 def rot_local(p, a):

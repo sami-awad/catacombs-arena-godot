@@ -300,6 +300,7 @@ func take_damage(amount: float, from_id: int) -> void:
 		hp -= amount
 		last_attacker = from_id
 		Net.send_event("hurt", {"id": id, "hp": hp, "from": from_id})
+		arena.note_hit(self, from_id)
 		Sfx.play("hurt", global_position, -6.0)
 		if hp <= 0.0:
 			arena.kill_player(self, from_id)

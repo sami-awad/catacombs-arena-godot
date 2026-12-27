@@ -52,14 +52,15 @@ func _physics_process(delta: float) -> void:
 	if col != null and col.has_method("is_player") and col.id != owner_id:
 		if arena != null and arena.is_host:
 			col.take_damage(damage, owner_id)
-		Fx.sparks(get_parent(), hit.position, 6)
+		Fx.impact(get_parent(), hit.position, hit.get("normal", Vector2.UP))
+		Fx.sparks(get_parent(), hit.position, 4)
 		if is_rocket:
 			_boom()
 		queue_free()
 		return
 	if col != null and col.has_method("is_player"):
 		return  # own team or self: pass through
-	Fx.sparks(get_parent(), hit.position, 5)
+	Fx.impact(get_parent(), hit.position, hit.get("normal", Vector2.UP))
 	if is_rocket:
 		_boom()
 	else:

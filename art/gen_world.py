@@ -95,19 +95,35 @@ def far_layer():
 
 
 def mid_layer():
+    """The back wall of the playfield: stone courses with arches and niches.
+    This is what the eye sees behind the fighters, so it carries real texture."""
     W = H = 1024
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    img = Image.new("RGBA", (W, H), (58, 52, 76, 255))
     d = ImageDraw.Draw(img)
+    row = 0
+    by = 0
+    while by < H:
+        bh = 52
+        bx = -((row * 41) % 96)
+        while bx < W:
+            bw = 96 + ((bx * 7 + row * 19) % 28)
+            tone = (66 + ((bx * 5 + row * 7) % 16), 58 + ((bx * 3 + row * 5) % 14), 84 + ((bx * 11 + row * 3) % 18), 255)
+            d.rectangle([bx + 3, by + 3, bx + bw - 3, by + bh - 3], fill=tone)
+            d.line([(bx + 3, by + 3), (bx + bw - 3, by + 3)], fill=(84, 75, 104, 255), width=2)
+            d.line([(bx + 3, by + 3), (bx + 3, by + bh - 3)], fill=(72, 64, 90, 255), width=2)
+            d.line([(bx + 3, by + bh - 3), (bx + bw - 3, by + bh - 3)], fill=(30, 26, 40, 255), width=3)
+            bx += bw
+        by += bh
+        row += 1
+    # arches with thickness
     for ax in range(120, W, 300):
-        # arch with real thickness: outer stone band, inner shadow
-        d.arc([ax - 110, 300, ax + 110, 560], 180, 360, fill=(46, 40, 58, 255), width=34)
-        d.arc([ax - 110, 300, ax + 110, 560], 180, 360, fill=(30, 26, 40, 255), width=10)
-        d.line([(ax - 110, 430), (ax - 110, H)], fill=(46, 40, 58, 255), width=34)
-        d.line([(ax + 110, 430), (ax + 110, H)], fill=(46, 40, 58, 255), width=34)
-        for yy in range(440, H, 26):
-            d.line([(ax - 126, yy), (ax - 94, yy)], fill=(26, 23, 35, 255), width=3)
-            d.line([(ax + 94, yy), (ax + 126, yy)], fill=(26, 23, 35, 255), width=3)
-    return img.filter(ImageFilter.GaussianBlur(0.8))
+        d.arc([ax - 108, 300, ax + 108, 560], 180, 360, fill=(36, 31, 48, 255), width=40)
+        d.arc([ax - 108, 300, ax + 108, 560], 180, 360, fill=(66, 58, 84, 255), width=14)
+        d.line([(ax - 108, 430), (ax - 108, H)], fill=(36, 31, 48, 255), width=40)
+        d.line([(ax + 108, 430), (ax + 108, H)], fill=(36, 31, 48, 255), width=40)
+        d.line([(ax - 122, 430), (ax - 122, H)], fill=(72, 64, 92, 255), width=4)
+        d.line([(ax + 122, 430), (ax + 122, H)], fill=(24, 21, 33, 255), width=5)
+    return img.filter(ImageFilter.GaussianBlur(1.0))
 
 
 def build_map():
@@ -137,19 +153,41 @@ def build_map():
     bg = bg.filter(ImageFilter.GaussianBlur(1.2))
 
     map_img = bg.copy()
-    tiles = {}
-    for v in range(3):
-        tiles[("fill", v)] = down(tile_fill(v))
-        tiles[("top", v)] = down(tile_top(v))
-
+    # stone is drawn as large irregular blocks over the whole solid region,
+    # not as a repeated 64 px tile, so the eye reads courses rather than wallpaper
+    md = ImageDraw.Draw(map_img)
     for y in range(MH):
         for x in range(MW):
-            if not grid[y][x]:
-                continue
-            above = grid[y - 1][x] if y > 0 else 1
-            v = (x * 3 + y) % 3
-            key = ("top", v) if not above else ("fill", v)
-            map_img.paste(tiles[key], (x * TILE, y * TILE))
+            if grid[y][x]:
+                md.rectangle([x * TILE, y * TILE, x * TILE + TILE, y * TILE + TILE], fill=STONE_D)
+    rnd = 3
+    by = 0
+    row = 0
+    while by < H:
+        bh = 44 + ((row * 17) % 12)
+        bx = -((row * 37) % 90)
+        while bx < W:
+            bw = 88 + ((bx * 13 + row * 29) % 34)
+            cx = bx + bw // 2
+            cy = by + bh // 2
+            if 0 <= cx < W and 0 <= cy < H:
+                gi = min(MH - 1, cy // TILE)
+                gj = min(MW - 1, cx // TILE)
+                if grid[gi][gj]:
+                    tone = (68 + ((bx * 7 + row * 11) % 16), 61 + ((bx * 5 + row * 3) % 14), 84 + ((bx * 3 + row * 7) % 18), 255)
+                    md.rectangle([bx + 3, by + 3, bx + bw - 3, by + bh - 3], fill=tone)
+                    md.rectangle([bx + 3, by + 3, bx + bw - 3, by + 9], fill=EDGE)
+                    md.line([(bx + 3, by + 3), (bx + bw - 3, by + 3)], fill=EDGE_HI, width=2)
+                    md.line([(bx + 3, by + 3), (bx + 3, by + bh - 3)], fill=STONE_L, width=3)
+                    for sp_i in range(3):
+                        sx = bx + 12 + ((bx + sp_i * 37) % max(8, bw - 30))
+                        sy = by + 14 + ((row * 11 + sp_i * 23) % max(8, bh - 24))
+                        md.rectangle([sx, sy, sx + 9, sy + 4], fill=(int(tone[0] * 0.86), int(tone[1] * 0.86), int(tone[2] * 0.86), 255))
+                    md.line([(bx + 3, by + bh - 3), (bx + bw - 3, by + bh - 3)], fill=MORTAR, width=3)
+                    md.line([(bx + bw - 3, by + 3), (bx + bw - 3, by + bh - 3)], fill=MORTAR, width=3)
+            bx += bw
+        by += bh
+        row += 1
 
     d = ImageDraw.Draw(map_img)
     # ink outline on every exposed face, plus shadow under ledges
@@ -158,7 +196,9 @@ def build_map():
             if not grid[y][x]:
                 continue
             if y == 0 or not grid[y - 1][x]:
-                d.line([(x * TILE, y * TILE), (x * TILE + TILE, y * TILE)], fill=(16, 14, 22, 255), width=4)
+                d.rectangle([x * TILE, y * TILE, x * TILE + TILE, y * TILE + 20], fill=EDGE)
+                d.line([(x * TILE, y * TILE + 1), (x * TILE + TILE, y * TILE + 1)], fill=(214, 202, 236, 255), width=3)
+                d.line([(x * TILE, y * TILE + 20), (x * TILE + TILE, y * TILE + 20)], fill=(22, 19, 29, 255), width=4)
             if y == MH - 1 or not grid[y + 1][x]:
                 d.line([(x * TILE, y * TILE + TILE - 2), (x * TILE + TILE, y * TILE + TILE - 2)],
                        fill=(14, 12, 19, 255), width=4)
@@ -190,6 +230,34 @@ def build_map():
         if grid[min(MH - 1, my // TILE)][min(MW - 1, mx // TILE)] == 0:
             continue
         d.ellipse([mx, my, mx + 12, my + 5], fill=(58, 78, 56, 200))
+    # landmark 1: a collapsed arch in the left chamber wall
+    ax, ay = 6 * TILE, 16 * TILE
+    d.arc([ax - 90, ay - 60, ax + 90, ay + 120], 200, 340, fill=(52, 46, 66, 255), width=16)
+    for i in range(6):
+        px = ax - 70 + i * 30
+        d.polygon([(px, ay + 60), (px + 22, ay + 52), (px + 30, ay + 74), (px + 6, ay + 82)],
+                  fill=(48, 43, 62, 255), outline=(22, 19, 29, 255))
+    # landmark 2: a burial niche with skulls in the right wall
+    nx, ny = 50 * TILE, 12 * TILE
+    d.arc([nx - 46, ny - 10, nx + 46, ny + 90], 180, 360, fill=(22, 19, 29, 255), width=8)
+    d.rectangle([nx - 46, ny + 40, nx + 46, ny + 96], fill=(20, 17, 27, 255))
+    for i, sx in enumerate([-26, 0, 26]):
+        sy = ny + 62 + (i % 2) * 14
+        d.ellipse([nx + sx - 9, sy - 9, nx + sx + 9, sy + 9], fill=(206, 198, 178, 255),
+                  outline=(24, 21, 31, 255), width=2)
+        d.ellipse([nx + sx - 4, sy - 3, nx + sx - 1, sy + 1], fill=(30, 26, 38, 255))
+        d.ellipse([nx + sx + 2, sy - 3, nx + sx + 5, sy + 1], fill=(30, 26, 38, 255))
+
+    # debris on every walkable surface so floors are not bare strips
+    for y in range(MH):
+        for x in range(MW):
+            if grid[y][x] and (y == 0 or not grid[y - 1][x]):
+                for k in range(2):
+                    sx = x * TILE + 8 + ((x * 31 + y * 17 + k * 41) % (TILE - 20))
+                    sy = y * TILE - 6 + ((x * 13 + k * 7) % 5)
+                    sz = 4 + ((x + k * 5) % 5)
+                    d.polygon([(sx, sy), (sx + sz, sy - sz // 2), (sx + sz * 2, sy)],
+                              fill=(74, 67, 92, 255), outline=(26, 22, 34, 255))
     # rubble and bones on the floor
     for i in range(90):
         rx = (i * 977) % W
