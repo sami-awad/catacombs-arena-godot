@@ -56,28 +56,29 @@ func _ready() -> void:
 	var bytes := var_to_bytes(snap).size() if not snap.is_empty() else 0
 	log_line("snapshot_bytes=%d  down_kbps_12p=%.1f" % [bytes, bytes * 20.0 * 8.0 / 1000.0])
 
-	# fire threshold latency, bots silenced so nothing else can spawn a bullet
-	arena.brains.clear()
-	for c in arena._proj_root.get_children():
-		c.queue_free()
+	# fire threshold latency, bots frozen so nothing else can fire
+	for id2 in arena.players:
+		arena.players[id2].is_bot = false
 	await get_tree().physics_frame
 	var p: Player = arena.players[1]
 	p.global_position = Vector2(1000, 700)
 	p.velocity = Vector2.ZERO
 	p.set_weapons("smg", "", 0)
+	p.ammo["smg"] = 200
 	p.fire_cd = 0.0
 	hud.set_stick("aim", Vector2(0.55, 0.0))
 	arena._host_tick(dt)
-	var before := _count_projectiles(arena)
+	var after_low := int(p.ammo["smg"])
 	hud.set_stick("aim", Vector2(0.96, 0.0))
 	var frames := 0
 	while frames < 10:
 		frames += 1
 		arena._host_tick(dt)
-		if _count_projectiles(arena) > before:
+		if int(p.ammo["smg"]) < after_low:
 			break
 	log_line("fire_latency_ticks=%d (%.1f ms at 60 fps)" % [frames, frames * 16.67])
-	log_line("shot_at_55pct_stick=%s" % ("fired" if before > 0 else "no fire (correct)"))
+	log_line("rounds_fired_below_threshold=%d (0 is correct)" % (200 - after_low))
+	log_line("rounds_fired_after_crossing=%d" % (after_low - int(p.ammo["smg"])))
 
 	# weapon filtering
 	Cfg.enabled = {"pistol": true, "smg": false, "shotgun": false, "rocket": false, "blade": true}
