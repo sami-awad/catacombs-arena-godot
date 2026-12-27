@@ -8,6 +8,10 @@ var hud: GameHud
 
 func _ready() -> void:
 	randomize()
+	if "--shot" in OS.get_cmdline_user_args():
+		_show_menu()
+		add_child(load("res://tests/shot.gd").new())
+		return
 	if "--nethost" in OS.get_cmdline_user_args():
 		add_child(load("res://tests/net_host.gd").new())
 		return

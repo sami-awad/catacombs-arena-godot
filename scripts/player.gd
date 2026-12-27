@@ -258,7 +258,6 @@ func fire() -> void:
 			arena.spawn_projectile(muzzle_pos, d, speed, float(w["dmg"]), id, team,
 				wid == "rocket", wid == "rocket")
 	Fx.flash(get_parent(), muzzle_pos, aim, int(w["flash"]))
-	Fx.muzzle_smoke(get_parent(), muzzle_pos, aim)
 	if wid != "rocket":
 		Fx.shell(get_parent(), global_position + Vector2(-facing * 8, -34), dir)
 	Sfx.play(String(w["sound"]), global_position)

@@ -129,8 +129,8 @@ def build_map():
             if y == MH - 1 or not grid[y + 1][x]:
                 d.line([(x * TILE, y * TILE + TILE - 2), (x * TILE + TILE, y * TILE + TILE - 2)],
                        fill=(14, 12, 19, 255), width=4)
-                d.rectangle([x * TILE, y * TILE + TILE, x * TILE + TILE, y * TILE + TILE + 26],
-                            fill=(8, 6, 12, 120))
+                d.rectangle([x * TILE, y * TILE + TILE, x * TILE + TILE, y * TILE + TILE + 18],
+                            fill=(19, 16, 25, 255))
             if x == 0 or not grid[y][x - 1]:
                 d.line([(x * TILE + 2, y * TILE), (x * TILE + 2, y * TILE + TILE)], fill=(16, 14, 22, 255), width=4)
             if x == MW - 1 or not grid[y][x + 1]:
@@ -140,8 +140,10 @@ def build_map():
     # torches: bracket + flame glow baked into the map
     for (tx, ty) in TORCHES:
         cx, cy = tx * TILE + TILE // 2, ty * TILE + TILE // 2
-        d.rectangle([cx - 3, cy, cx + 3, cy + 16], fill=(60, 48, 40, 255), outline=(16, 14, 22, 255))
-        glow(map_img, (cx, cy + 2), 46, (255, 168, 76), 210)
+        d.rectangle([cx - 3, cy + 6, cx + 3, cy + 20], fill=(52, 42, 36, 255), outline=(16, 14, 22, 255))
+        glow(map_img, (cx, cy), 62, (255, 158, 64), 235)
+        d.ellipse([cx - 5, cy - 10, cx + 5, cy + 4], fill=(255, 196, 96, 255), outline=(120, 60, 24, 255))
+        d.ellipse([cx - 2, cy - 6, cx + 2, cy + 2], fill=(255, 244, 200, 255))
     # rubble and bones on the floor
     for i in range(90):
         rx = (i * 977) % W
