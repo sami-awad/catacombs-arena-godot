@@ -1,0 +1,257 @@
+import math, json, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from art_common import *
+from PIL import Image, ImageDraw
+
+STEEL = (86, 92, 108, 255)
+STEEL_L = (140, 148, 168, 255)
+WOOD = (122, 82, 52, 255)
+WOOD_L = (168, 120, 78, 255)
+BRASS = (198, 158, 74, 255)
+
+
+def rrect(d, box, r, fill, ink=INK, lw=2.0):
+    x0, y0, x1, y1 = [sp(v) for v in box]
+    rr, lw = sp(r), sp(lw)
+    d.rounded_rectangle([x0, y0, x1, y1], radius=rr, fill=ink)
+    d.rounded_rectangle([x0 + lw, y0 + lw, x1 - lw, y1 - lw], radius=max(rr - lw, 1), fill=fill)
+
+
+def weapon(kind):
+    W, H = 80, 40
+    ox, oy = 20.0, 20.0     # grip origin inside the canvas
+    img = canvas(W, H)
+    d = ImageDraw.Draw(img)
+    muzzle = (0, 0)
+    if kind == "pistol":
+        rrect(d, (ox - 1, oy - 5, ox + 17, oy + 1), 2.6, STEEL)
+        rrect(d, (ox - 1, oy - 5, ox + 15, oy - 3), 1.2, STEEL_L, lw=1.0)
+        rrect(d, (ox - 3, oy - 2, ox + 4, oy + 10), 2.8, (58, 62, 74, 255))
+        muzzle = (ox + 18, oy - 2)
+    elif kind == "smg":
+        rrect(d, (ox - 2, oy - 6, ox + 22, oy + 1), 2.6, STEEL)
+        rrect(d, (ox - 2, oy - 6, ox + 20, oy - 4), 1.2, STEEL_L, lw=1.0)
+        rrect(d, (ox + 6, oy + 1, ox + 12, oy + 11), 2.0, (58, 62, 74, 255))
+        rrect(d, (ox - 8, oy - 4, ox - 1, oy + 2), 2.2, STEEL_L)
+        capsule(d, (ox + 22, oy - 2.5), (ox + 27, oy - 2.5), 1.6, (58, 62, 74, 255), lw=1.4)
+        muzzle = (ox + 28, oy - 2.5)
+    elif kind == "shotgun":
+        capsule(d, (ox - 1, oy - 4.2), (ox + 26, oy - 4.2), 2.2, STEEL, lw=1.6)
+        capsule(d, (ox - 1, oy - 0.6), (ox + 24, oy - 0.6), 2.0, STEEL, lw=1.6)
+        capsule(d, (ox + 2, oy - 3.4), (ox + 22, oy - 3.4), 0.9, STEEL_L, lw=0.4)
+        rrect(d, (ox - 10, oy - 4, ox - 1, oy + 2), 2.4, WOOD)
+        rrect(d, (ox + 1, oy + 1, ox + 10, oy + 7), 2.0, WOOD_L)
+        muzzle = (ox + 27, oy - 2.5)
+    elif kind == "rocket":
+        capsule(d, (ox - 2, oy - 3.6), (ox + 24, oy - 3.6), 3.6, STEEL, lw=1.8)
+        capsule(d, (ox + 2, oy - 5.6), (ox + 20, oy - 5.6), 1.2, STEEL_L, lw=0.4)
+        d.polygon([P((ox + 24, oy - 7.6)), P((ox + 32, oy - 3.6)), P((ox + 24, oy + 0.4))],
+                  fill=(206, 92, 62, 255), outline=INK, width=int(sp(1.6)))
+        rrect(d, (ox + 4, oy, ox + 10, oy + 10), 2.2, (58, 62, 74, 255))
+        muzzle = (ox + 32, oy - 3.6)
+    elif kind == "blade":
+        rrect(d, (ox - 9, oy - 2.2, ox + 1, oy + 2.2), 2.0, WOOD)
+        d.polygon([P((ox + 1, oy - 3.4)), P((ox + 17, oy - 1.4)), P((ox + 19, oy)),
+                   P((ox + 17, oy + 1.4)), P((ox + 1, oy + 3.4))],
+                  fill=(214, 222, 232, 255), outline=INK, width=int(sp(1.4)))
+        capsule(d, (ox + 3, oy - 1.6), (ox + 16, oy - 0.9), 0.8, (255, 255, 255, 210), lw=0.2)
+        muzzle = (ox + 17, oy)
+    return down(img), (ox, oy), muzzle
+
+
+def muzzle_flash():
+    out = []
+    for i, (r, col) in enumerate([(7, (255, 240, 190)), (10, (255, 200, 110)), (13, (255, 150, 60))]):
+        img = canvas(40, 40)
+        d = ImageDraw.Draw(img)
+        c = (20, 20)
+        pts = []
+        for k in range(10):
+            a = k / 10 * math.tau
+            rr = r * (1.0 if k % 2 == 0 else 0.45)
+            pts.append(P((c[0] + math.cos(a) * rr, c[1] + math.sin(a) * rr)))
+        d.polygon(pts, fill=col + (255,))
+        glow(img, c, r * 1.6, (255, 190, 90), 170)
+        out.append(down(img))
+    return out
+
+
+def explosion():
+    out = []
+    for i in range(8):
+        t = (i + 1) / 8
+        img = canvas(96, 96)
+        d = ImageDraw.Draw(img)
+        c = (48, 48)
+        R = 10 + 38 * t
+        for k in range(9):
+            a = k / 9 * math.tau + i * 0.4
+            rr = R * (0.55 + 0.45 * ((k * 7) % 5) / 5)
+            px = c[0] + math.cos(a) * R * 0.45
+            py = c[1] + math.sin(a) * R * 0.45
+            col = [(255, 245, 210), (255, 196, 92), (232, 120, 46), (120, 96, 84)][min(3, int(t * 3.4))]
+            d.ellipse([P((px - rr * 0.6, py - rr * 0.6))[0], P((px - rr * 0.6, py - rr * 0.6))[1],
+                       P((px + rr * 0.6, py + rr * 0.6))[0], P((px + rr * 0.6, py + rr * 0.6))[1]],
+                      fill=col + (int(255 * (1 - t * 0.55)),))
+        glow(img, c, R * 0.9, (255, 170, 80), int(210 * (1 - t)))
+        out.append(down(img))
+    return out
+
+
+def bullet():
+    img = canvas(28, 10)
+    d = ImageDraw.Draw(img)
+    capsule(d, (2, 5), (22, 5), 2.0, (255, 236, 168, 255), (255, 180, 80, 255), lw=1.2)
+    glow(img, (24, 5), 5, (255, 220, 140), 180)
+    return down(img)
+
+
+def rocket_proj():
+    img = canvas(40, 18)
+    d = ImageDraw.Draw(img)
+    capsule(d, (8, 9), (28, 9), 3.0, (206, 92, 62, 255))
+    d.polygon([P((28, 4)), P((36, 9)), P((28, 14))], fill=(214, 222, 232, 255), outline=INK, width=int(sp(1.2)))
+    capsule(d, (2, 9), (9, 9), 2.6, (255, 210, 120, 255), (255, 150, 60, 255), lw=1.0)
+    glow(img, (4, 9), 7, (255, 170, 80), 200)
+    return down(img)
+
+
+def shell():
+    img = canvas(10, 8)
+    d = ImageDraw.Draw(img)
+    capsule(d, (2, 4), (7, 4), 1.6, BRASS, INK, lw=1.0)
+    return down(img)
+
+
+def spark():
+    out = []
+    for r, col in [(2.2, (255, 230, 170)), (3.2, (255, 190, 110)), (4.0, (220, 140, 80))]:
+        img = canvas(12, 12)
+        d = ImageDraw.Draw(img)
+        d.ellipse([P((6 - r, 6 - r))[0], P((6 - r, 6 - r))[1], P((6 + r, 6 + r))[0], P((6 + r, 6 + r))[1]],
+                  fill=col + (255,))
+        glow(img, (6, 6), r * 2, col, 150)
+        out.append(down(img))
+    return out
+
+
+def blade_arc():
+    out = []
+    for i, span in enumerate([(300, 350), (315, 30), (345, 60)]):
+        img = canvas(72, 72)
+        d = ImageDraw.Draw(img)
+        c = (18, 36)
+        d.arc([P((c[0] - 40, c[1] - 40))[0], P((c[0] - 40, c[1] - 40))[1],
+               P((c[0] + 40, c[1] + 40))[0], P((c[0] + 40, c[1] + 40))[1]],
+              span[0], span[1], fill=(240, 248, 255, 220), width=int(sp(4)))
+        out.append(down(img))
+    return out
+
+
+def pickup(kind):
+    img = canvas(48, 48)
+    d = ImageDraw.Draw(img)
+    c = (24, 24)
+    glow(img, c, 20, (120, 220, 255), 90)
+    disc(d, c, 13, (40, 44, 56, 235), INK, 2.0)
+    w, origin, _ = weapon(kind)
+    w = w.resize((int(w.width * 0.55), int(w.height * 0.55)), Image.LANCZOS)
+    img.alpha_composite(w, (int(sp(c[0]) - w.width / 2), int(sp(c[1]) - w.height / 2)))
+    return down(img)
+
+
+def stick_base():
+    img = canvas(180, 180)
+    d = ImageDraw.Draw(img)
+    c = (90, 90)
+    d.ellipse([P((c[0] - 78, c[1] - 78))[0], P((c[0] - 78, c[1] - 78))[1],
+               P((c[0] + 78, c[1] + 78))[0], P((c[0] + 78, c[1] + 78))[1]],
+              fill=(18, 16, 24, 110), outline=(240, 240, 255, 90), width=int(sp(2)))
+    d.ellipse([P((c[0] - 46, c[1] - 46))[0], P((c[0] - 46, c[1] - 46))[1],
+               P((c[0] + 46, c[1] + 46))[0], P((c[0] + 46, c[1] + 46))[1]],
+              outline=(240, 240, 255, 60), width=int(sp(1.5)))
+    return down(img)
+
+
+def stick_knob():
+    img = canvas(88, 88)
+    d = ImageDraw.Draw(img)
+    disc(d, (44, 44), 30, (236, 240, 250, 235), INK, 2.4)
+    disc(d, (44, 44), 12, (120, 200, 255, 200), (30, 40, 60, 255), 1.6)
+    return down(img)
+
+
+def button(icon):
+    img = canvas(120, 120)
+    d = ImageDraw.Draw(img)
+    c = (60, 60)
+    disc(d, c, 46, (28, 26, 38, 190), (236, 240, 250, 150), 2.4)
+    if icon == "jet":
+        d.polygon([P((60, 34)), P((76, 62)), P((66, 62)), P((70, 82)), P((52, 56)), P((62, 56))],
+                  fill=(255, 196, 92, 240), outline=INK, width=int(sp(1.6)))
+    elif icon == "jump":
+        d.polygon([P((60, 32)), P((80, 58)), P((68, 58)), P((68, 84)), P((52, 84)), P((52, 58)), P((40, 58))],
+                  fill=(150, 220, 255, 240), outline=INK, width=int(sp(1.6)))
+    elif icon == "swap":
+        d.arc([P((34, 34))[0], P((34, 34))[1], P((86, 86))[0], P((86, 86))[1]], 40, 220,
+              fill=(240, 246, 255, 240), width=int(sp(7)))
+        d.polygon([P((84, 30)), P((92, 48)), P((74, 46))], fill=(240, 246, 255, 240))
+    return down(img)
+
+
+def crosshair():
+    img = canvas(40, 40)
+    d = ImageDraw.Draw(img)
+    c = (20, 20)
+    for a, b in [((20, 4), (20, 13)), ((20, 27), (20, 36)), ((4, 20), (13, 20)), ((27, 20), (36, 20))]:
+        capsule(d, a, b, 1.4, (255, 255, 255, 235), (20, 18, 26, 220), lw=1.0)
+    d.ellipse([P((17, 17))[0], P((17, 17))[1], P((23, 23))[0], P((23, 23))[1]], fill=(255, 90, 90, 230))
+    return down(img)
+
+
+def vignette(w=640, h=360):
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    cx, cy = w / 2, h / 2
+    mx = math.hypot(cx, cy)
+    for y in range(h):
+        for x in range(w):
+            dd = math.hypot(x - cx, y - cy) / mx
+            a = int(max(0.0, (dd - 0.55) / 0.45) ** 1.7 * 150)
+            px[x, y] = (8, 6, 12, a)
+    return img
+
+
+def main(out):
+    manifest = {}
+    for kind in ["pistol", "smg", "shotgun", "rocket", "blade"]:
+        img, origin, muzzle = weapon(kind)
+        img.save(os.path.join(out, f"w_{kind}.png"))
+        manifest[kind] = {"origin": origin, "muzzle": muzzle, "size": [img.width, img.height]}
+    for i, f in enumerate(muzzle_flash()):
+        f.save(os.path.join(out, f"flash_{i}.png"))
+    for i, f in enumerate(explosion()):
+        f.save(os.path.join(out, f"explosion_{i}.png"))
+    bullet().save(os.path.join(out, "bullet.png"))
+    rocket_proj().save(os.path.join(out, "rocket.png"))
+    shell().save(os.path.join(out, "shell.png"))
+    for i, s in enumerate(spark()):
+        s.save(os.path.join(out, f"spark_{i}.png"))
+    for i, s in enumerate(blade_arc()):
+        s.save(os.path.join(out, f"arc_{i}.png"))
+    for kind in ["pistol", "smg", "shotgun", "rocket", "blade"]:
+        pickup(kind).save(os.path.join(out, f"pickup_{kind}.png"))
+    with open(os.path.join(out, "weapons.json"), "w") as fh:
+        json.dump(manifest, fh, indent=1)
+    ui = os.path.join(os.path.dirname(out), "ui")
+    stick_base().save(os.path.join(ui, "stick_base.png"))
+    stick_knob().save(os.path.join(ui, "stick_knob.png"))
+    for ic in ["jet", "jump", "swap"]:
+        button(ic).save(os.path.join(ui, f"btn_{ic}.png"))
+    crosshair().save(os.path.join(ui, "crosshair.png"))
+    vignette().save(os.path.join(ui, "vignette.png"))
+    print("gear ok")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "assets/sprites")

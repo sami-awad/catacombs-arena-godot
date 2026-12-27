@@ -1,0 +1,50 @@
+{
+ "cell": 96,
+ "cols": 8,
+ "rows": 4,
+ "anims": {
+  "idle": {
+   "start": 0,
+   "count": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "run": {
+   "start": 4,
+   "count": 8,
+   "fps": 14,
+   "loop": true
+  },
+  "jump": {
+   "start": 12,
+   "count": 2,
+   "fps": 6,
+   "loop": false
+  },
+  "fall": {
+   "start": 14,
+   "count": 2,
+   "fps": 6,
+   "loop": false
+  },
+  "jet": {
+   "start": 16,
+   "count": 2,
+   "fps": 12,
+   "loop": true
+  },
+  "hurt": {
+   "start": 18,
+   "count": 1,
+   "fps": 6,
+   "loop": false
+  },
+  "death": {
+   "start": 19,
+   "count": 8,
+   "fps": 12,
+   "loop": false
+  }
+ },
+ "count": 27
+}

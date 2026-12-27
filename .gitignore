@@ -1,0 +1,6 @@
+.godot/
+build/
+*.apk
+*.aab
+android/.gradle/
+.DS_Store
