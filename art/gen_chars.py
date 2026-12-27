@@ -127,7 +127,8 @@ def draw_figure(accent, pose):
     # ---- front arm ----
     limb(d, tf(shF), tf(eF), 3.3, jacket, 2.4)
     disc(d, tf(shF), 3.9, accent, INK, 1.8)
-    limb(d, tf(eF), tf(hF), 3.0, glove, 2.2)
+    limb(d, tf(eF), tf(hF), 2.9, glove, 2.2)
+    disc(d, tf(eF), 3.4, darken(glove, 0.7), INK, 1.6)
     disc(d, tf(hF), 3.2, glove, INK, 1.8)
     # shoulder plate highlight
     disc(d, (tf(shF)[0] - 1.0, tf(shF)[1] - 1.4), 2.0, lighten(accent, 0.45), lighten(accent, 0.45), 0.0)

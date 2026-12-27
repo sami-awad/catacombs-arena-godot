@@ -115,6 +115,15 @@ def mid_layer():
             bx += bw
         by += bh
         row += 1
+    # a cornice band and pilasters give the wall structure between torches
+    d.rectangle([0, 412, W, 448], fill=(78, 70, 100, 255))
+    d.line([(0, 412), (W, 412)], fill=(122, 110, 150, 255), width=4)
+    d.line([(0, 448), (W, 448)], fill=(26, 22, 36, 255), width=6)
+    for px_ in range(0, W, 150):
+        d.rectangle([px_ + 52, 448, px_ + 98, H], fill=(62, 55, 82, 255))
+        d.line([(px_ + 52, 448), (px_ + 52, H)], fill=(104, 94, 130, 255), width=4)
+        d.line([(px_ + 98, 448), (px_ + 98, H)], fill=(28, 24, 40, 255), width=5)
+        d.rectangle([px_ + 52, 448, px_ + 98, 462], fill=(88, 79, 112, 255))
     # arches with thickness
     for ax in range(120, W, 300):
         d.arc([ax - 108, 300, ax + 108, 560], 180, 360, fill=(36, 31, 48, 255), width=40)
