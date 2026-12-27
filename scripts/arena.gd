@@ -212,12 +212,18 @@ func _client_tick(delta: float) -> void:
 
 func _push_snapshot() -> void:
 	tick += 1
-	var d := {"t": tick, "tm": time_left, "st": state, "win": winner, "ts": team_score.duplicate(), "p": {}}
+	# packed: one int id per player plus a flat float array, 14 floats each.
+	var ids := PackedInt32Array()
+	var vals := PackedFloat32Array()
 	for id in players:
 		var p: Player = players[id]
 		var a: Array = p.snapshot_arr()
-		a.append(int(p.ammo.get(p.current_weapon(), 0)))
-		d["p"][id] = a
+		a.append(float(p.ammo.get(p.current_weapon(), 0)))
+		ids.append(int(id))
+		for v in a:
+			vals.append(float(v))
+	var d := {"t": tick, "tm": time_left, "st": state, "win": winner,
+		"ts": team_score.duplicate(), "ids": ids, "v": vals}
 	last_snapshot = d
 	Net.push_snapshot(d)
 	_apply_net_state(d)
@@ -235,11 +241,20 @@ func _apply_net_state(d: Dictionary) -> void:
 	var was := state
 	state = int(d.get("st", state))
 	winner = String(d.get("win", winner))
-	var ps: Dictionary = d.get("p", {})
-	for id in ps.keys():
-		var pid := int(id)
-		if players.has(pid):
-			players[pid].apply_snapshot(ps[id], 0.35)
+	var ids: PackedInt32Array = d.get("ids", PackedInt32Array())
+	var vals: PackedFloat32Array = d.get("v", PackedFloat32Array())
+	var stride := 14
+	for i in ids.size():
+		var pid := int(ids[i])
+		if not players.has(pid):
+			continue
+		var base := i * stride
+		if base + stride > vals.size():
+			break
+		var arr := []
+		for k in stride:
+			arr.append(vals[base + k])
+		players[pid].apply_snapshot(arr, 0.35)
 	if was == 0 and state == 1:
 		_show_round_end()
 

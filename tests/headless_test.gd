@@ -56,7 +56,11 @@ func _ready() -> void:
 	var bytes := var_to_bytes(snap).size() if not snap.is_empty() else 0
 	log_line("snapshot_bytes=%d  down_kbps_12p=%.1f" % [bytes, bytes * 20.0 * 8.0 / 1000.0])
 
-	# fire threshold latency
+	# fire threshold latency, bots silenced so nothing else can spawn a bullet
+	arena.brains.clear()
+	for c in arena._proj_root.get_children():
+		c.queue_free()
+	await get_tree().physics_frame
 	var p: Player = arena.players[1]
 	p.global_position = Vector2(1000, 700)
 	p.velocity = Vector2.ZERO

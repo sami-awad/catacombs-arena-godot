@@ -375,6 +375,10 @@ func apply_snapshot(a: Array, smooth: float) -> void:
 	var w1 := "" if int(a[9]) < 0 else String(Cfg.WEAPON_ORDER[int(a[9])])
 	if w0 != weapons[0] or w1 != weapons[1]:
 		set_weapons(w0, w1, int(a[10]))
+	if a.size() > 13:
+		var cw := current_weapon()
+		if cw != "":
+			ammo[cw] = int(a[13])
 	if was_alive and not alive:
 		sprite.play("death")
 		collision_layer = 0
