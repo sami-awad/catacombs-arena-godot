@@ -8,27 +8,27 @@ const WEAPONS := {
 	"pistol": {
 		"title": "Pistol", "dmg": 17.0, "rpm": 320.0, "spread": 1.6, "speed": 1650.0,
 		"pellets": 1, "splash": 0.0, "splash_r": 0.0, "melee": false, "reach": 0.0,
-		"ammo": 9999, "auto": true, "kick": 26.0, "sound": "pistol", "flash": 0,
+		"ammo": 9999, "mag": 12, "reload": 1.1, "auto": true, "kick": 26.0, "sound": "pistol", "flash": 0,
 	},
 	"smg": {
 		"title": "SMG", "dmg": 8.5, "rpm": 780.0, "spread": 4.2, "speed": 1550.0,
 		"pellets": 1, "splash": 0.0, "splash_r": 0.0, "melee": false, "reach": 0.0,
-		"ammo": 200, "auto": true, "kick": 12.0, "sound": "smg", "flash": 1,
+		"ammo": 200, "mag": 30, "reload": 1.6, "auto": true, "kick": 12.0, "sound": "smg", "flash": 1,
 	},
 	"shotgun": {
 		"title": "Shotgun", "dmg": 8.0, "rpm": 78.0, "spread": 9.0, "speed": 1350.0,
 		"pellets": 7, "splash": 0.0, "splash_r": 0.0, "melee": false, "reach": 0.0,
-		"ammo": 28, "auto": false, "kick": 120.0, "sound": "shotgun", "flash": 2,
+		"ammo": 28, "mag": 6, "reload": 1.9, "auto": false, "kick": 120.0, "sound": "shotgun", "flash": 2,
 	},
 	"rocket": {
 		"title": "Rocket", "dmg": 42.0, "rpm": 52.0, "spread": 0.6, "speed": 900.0,
 		"pellets": 1, "splash": 46.0, "splash_r": 108.0, "melee": false, "reach": 0.0,
-		"ammo": 7, "auto": false, "kick": 90.0, "sound": "rocket", "flash": 2,
+		"ammo": 7, "mag": 1, "reload": 2.2, "auto": false, "kick": 90.0, "sound": "rocket", "flash": 2,
 	},
 	"blade": {
 		"title": "Blade", "dmg": 36.0, "rpm": 150.0, "spread": 0.0, "speed": 0.0,
 		"pellets": 1, "splash": 0.0, "splash_r": 0.0, "melee": true, "reach": 52.0,
-		"ammo": 9999, "auto": true, "kick": 0.0, "sound": "blade", "flash": -1,
+		"ammo": 9999, "mag": 9999, "reload": 0.0, "auto": true, "kick": 0.0, "sound": "blade", "flash": -1,
 	},
 }
 

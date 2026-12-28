@@ -25,6 +25,10 @@ var facing := 1
 var weapons := ["pistol", ""]
 var slot_idx := 0
 var ammo := {"pistol": 9999}
+var mag := {"pistol": 12}
+var reloading := 0.0
+var reload_total := 1.0
+var reload_wid := ""
 var score := 0
 var deaths := 0
 var respawn_t := 0.0
@@ -144,16 +148,22 @@ func set_weapons(a: String, b: String, idx: int) -> void:
 	weapons[0] = a
 	weapons[1] = b
 	slot_idx = clampi(idx, 0, 1)
-	if ammo.get(a) == null:
-		ammo[a] = Cfg.weapon(a)["ammo"]
-	if b != "" and ammo.get(b) == null:
-		ammo[b] = Cfg.weapon(b)["ammo"]
+	_init_ammo(a)
+	if b != "":
+		_init_ammo(b)
 	_refresh_weapon_visual()
 
 
+func _init_ammo(wid: String) -> void:
+	if wid == "" or ammo.get(wid) != null:
+		return
+	var w := Cfg.weapon(wid)
+	ammo[wid] = int(w["ammo"])
+	mag[wid] = int(w["mag"])
+
+
 func give_weapon(wid: String, replace_slot: int) -> void:
-	if ammo.get(wid) == null:
-		ammo[wid] = Cfg.weapon(wid)["ammo"]
+	_init_ammo(wid)
 	weapons[replace_slot] = wid
 	slot_idx = replace_slot
 	_refresh_weapon_visual()
@@ -182,6 +192,10 @@ func step(inp: Dictionary, delta: float) -> void:
 		respawn_t -= delta
 		return
 	fire_cd = max(0.0, fire_cd - delta)
+	if reloading > 0.0:
+		reloading = maxf(0.0, reloading - delta)
+		if reloading == 0.0:
+			_finish_reload()
 	spawn_protect = max(0.0, spawn_protect - delta)
 
 	var mx := clampf(float(inp.get("mx", 0.0)), -1.0, 1.0)
@@ -224,6 +238,8 @@ func step(inp: Dictionary, delta: float) -> void:
 		fuel_idle += delta
 		if fuel_idle > Tune.fuel_regen_delay:
 			fuel = minf(Tune.fuel_max, fuel + Tune.fuel_regen * delta)
+	if reloading > 0.0:
+		jetting = jetting
 	flame.emitting = jetting
 	jet_fire.visible = jetting
 	if jetting and not jet_fire.is_playing():
@@ -257,11 +273,14 @@ func fire() -> void:
 	if wid == "":
 		return
 	var w := Cfg.weapon(wid)
-	if int(ammo.get(wid, 0)) <= 0:
-		Sfx.play("click", global_position, -10.0)
-		fire_cd = 0.35
+	if reloading > 0.0:
 		return
-	ammo[wid] = int(ammo[wid]) - 1
+	if int(mag.get(wid, 0)) <= 0:
+		start_reload()
+		return
+	mag[wid] = int(mag[wid]) - 1
+	if int(mag[wid]) <= 0:
+		start_reload()
 	fire_cd = 60.0 / float(w["rpm"])
 	var dir := Vector2(cos(aim), sin(aim))
 	var muzzle_pos := global_position + Vector2(0, -36) + dir * 30.0
@@ -291,6 +310,39 @@ func fire() -> void:
 	if arena != null:
 		Net.send_event("shot", {"id": id, "pos": [muzzle_pos.x, muzzle_pos.y], "a": aim,
 			"w": wid}, false)
+
+
+func start_reload() -> void:
+	var wid := current_weapon()
+	if wid == "" or reloading > 0.0:
+		return
+	var w := Cfg.weapon(wid)
+	var cap := int(w["mag"])
+	if cap > 9000:
+		return
+	if int(mag.get(wid, 0)) >= cap:
+		return
+	if int(ammo.get(wid, 0)) <= 0:
+		Sfx.play("click", global_position, -12.0)
+		return
+	reloading = float(w["reload"])
+	reload_total = reloading
+	reload_wid = wid
+	Sfx.play("reload", global_position, -4.0)
+
+
+func _finish_reload() -> void:
+	var wid := reload_wid
+	reloading = 0.0
+	reload_wid = ""
+	if wid == "":
+		return
+	var cap := int(Cfg.weapon(wid)["mag"])
+	var need := cap - int(mag.get(wid, 0))
+	var have := int(ammo.get(wid, 0))
+	var take := mini(need, have)
+	mag[wid] = int(mag.get(wid, 0)) + take
+	ammo[wid] = have - take
 
 
 func take_damage(amount: float, from_id: int) -> void:
@@ -376,8 +428,15 @@ func _process(delta: float) -> void:
 func snapshot_arr() -> Array:
 	var wi0 := Cfg.WEAPON_ORDER.find(weapons[0])
 	var wi1 := Cfg.WEAPON_ORDER.find(weapons[1])
+	var wid := current_weapon()
+	var mag_now := int(mag.get(wid, 0))
+	var res_now := int(ammo.get(wid, 0))
+	var rel := -1.0
+	if reloading > 0.0 and reload_total > 0.0:
+		rel = 1.0 - reloading / reload_total
 	return [global_position.x, global_position.y, velocity.x, velocity.y, aim,
-		hp, fuel, (1 if alive else 0), wi0, wi1, slot_idx, score, deaths]
+		hp, fuel, (1 if alive else 0), wi0, wi1, slot_idx, score, deaths,
+		mag_now, rel, res_now]
 
 
 func apply_snapshot(a: Array, smooth: float) -> void:
@@ -402,10 +461,20 @@ func apply_snapshot(a: Array, smooth: float) -> void:
 	var w1 := "" if int(a[9]) < 0 else String(Cfg.WEAPON_ORDER[int(a[9])])
 	if w0 != weapons[0] or w1 != weapons[1]:
 		set_weapons(w0, w1, int(a[10]))
-	if a.size() > 13:
+	if a.size() >= 16:
 		var cw := current_weapon()
 		if cw != "":
-			ammo[cw] = int(a[13])
+			mag[cw] = int(a[13])
+			ammo[cw] = int(a[15])
+			var rf := float(a[14])
+			var rt := float(Cfg.weapon(cw)["reload"])
+			if rf < 0.0:
+				reloading = 0.0
+				reload_wid = ""
+			else:
+				reloading = (1.0 - clampf(rf, 0.0, 1.0)) * rt
+				reload_total = rt
+				reload_wid = cw
 	if was_alive and not alive:
 		sprite.play("death")
 		collision_layer = 0

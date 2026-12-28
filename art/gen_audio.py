@@ -137,6 +137,20 @@ base[:fade] *= np.linspace(0, 1, fade)
 base[-fade:] *= np.linspace(1, 0, fade)
 write("jetpack", norm(base, 0.5))
 
+# reload: magazine out, magazine in, bolt
+n = int(0.55 * SR)
+x = np.zeros(n)
+def click(at, amp, bright=0.6):
+    m = int(0.05 * SR)
+    seg = norm(highpass(noise(m), bright)) * env(m, 0.001, 0.012, 2.4) * amp
+    i = int(at * SR)
+    x[i:i + len(seg)] += seg[:max(0, n - i)]
+click(0.02, 0.9, 0.55)
+click(0.22, 0.7, 0.7)
+click(0.40, 1.0, 0.45)
+x += 0.25 * sweep(n, 220, 120) * env(n, 0.01, 0.10, 1.8)
+write("reload", norm(x, 0.8))
+
 # ui click
 n = int(0.07 * SR)
 x = sweep(n, 880, 660) * env(n, 0.001, 0.025, 2.0)

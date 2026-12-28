@@ -43,6 +43,31 @@ func think(p: Player, arena: Node, delta: float) -> Dictionary:
 		out["jet"] = true
 	if p.is_on_floor() and randf() < 0.01:
 		out["jump"] = true
+	# ---- obstacle avoidance: never walk into a wall or off a ledge ----
+	var space := p.get_world_2d().direct_space_state
+	var eye: Vector2 = p.global_position + Vector2(0, -24)
+	var probe := eye + Vector2(dir.x, 0).normalized() * 78.0
+	var q := PhysicsRayQueryParameters2D.create(eye, probe)
+	q.collide_with_areas = false
+	var blocked := not space.intersect_ray(q).is_empty()
+	# is there floor under the spot ahead?
+	var foot := p.global_position + Vector2(dir.x, 0).normalized() * 74.0
+	var q2 := PhysicsRayQueryParameters2D.create(foot + Vector2(0, -10), foot + Vector2(0, 90))
+	q2.collide_with_areas = false
+	var gap := space.intersect_ray(q2).is_empty()
+	if blocked or gap:
+		out["jet"] = p.fuel > 18.0
+		out["jump"] = p.is_on_floor()
+		out["mx"] = strafe
+		# steer toward the open side: probe both ways and pick the free one
+		var left_free := space.intersect_ray(PhysicsRayQueryParameters2D.create(eye, eye + Vector2(-90, 0))).is_empty()
+		var right_free := space.intersect_ray(PhysicsRayQueryParameters2D.create(eye, eye + Vector2(90, 0))).is_empty()
+		if left_free and not right_free:
+			out["mx"] = -0.85
+		elif right_free and not left_free:
+			out["mx"] = 0.85
+		out["fire"] = false
+		return out
 	var aim_dot := Vector2(cos(p.aim), sin(p.aim)).dot(dir)
 	if aim_dot > 0.93 and dist < 900.0:
 		fire_hold = 0.35

@@ -42,6 +42,10 @@ var _fuel_segs: Array = []
 var _w_icon: Sprite2D
 var _swap: Label
 var _hit: Sprite2D
+var _reload_bg: ColorRect
+var _reload_fill: ColorRect
+var _gear: Button
+var _settings: Control
 var _dmg: ColorRect
 var _icon_for := ""
 var _hp_bar: ColorRect
@@ -101,7 +105,26 @@ func _ready() -> void:
 	_w_icon = _mk_sprite("res://assets/sprites/w_pistol.png", 84.0)
 	_w_icon.position = Vector2(74, 658)
 	_weapon = _mk_label(Vector2(122, 626), 22)
-	_ammo = _mk_label(Vector2(122, 652), 30)
+	_ammo = _mk_label(Vector2(122, 648), 28)
+	_reload_bg = ColorRect.new()
+	_reload_bg.position = Vector2(122, 686)
+	_reload_bg.size = Vector2(200, 7)
+	_reload_bg.color = Color(0.16, 0.14, 0.2, 0.9)
+	_reload_bg.visible = false
+	_root.add_child(_reload_bg)
+	_reload_fill = ColorRect.new()
+	_reload_fill.position = Vector2(122, 686)
+	_reload_fill.size = Vector2(0, 7)
+	_reload_fill.color = Color(0.98, 0.82, 0.36)
+	_reload_fill.visible = false
+	_root.add_child(_reload_fill)
+	_gear = Button.new()
+	_gear.text = "\u2699"
+	_gear.position = Vector2(372, 24)
+	_gear.size = Vector2(56, 56)
+	_gear.add_theme_font_size_override("font_size", 30)
+	_gear.pressed.connect(_open_settings)
+	_root.add_child(_gear)
 	_swap = _mk_label(Vector2(240, 660), 15)
 	_swap.add_theme_color_override("font_color", Color(0.66, 0.64, 0.75))
 	_rtt = _mk_label(Vector2(1150, 690), 13)
@@ -287,8 +310,19 @@ func _process(_delta: float) -> void:
 		var k := 84.0 / maxf(tex.x, tex.y)
 		_w_icon.scale = Vector2(k, k)
 	_weapon.text = Cfg.weapon(wid)["title"] if wid != "" else "-"
-	var ammo_now := int(p.ammo.get(wid, 0))
-	_ammo.text = ("\u221e" if ammo_now > 900 else str(ammo_now))
+	var in_mag := int(p.mag.get(wid, 0))
+	var reserve := int(p.ammo.get(wid, 0))
+	if reserve > 9000:
+		_ammo.text = "%d / \u221e" % in_mag
+	else:
+		_ammo.text = "%d / %d" % [in_mag, reserve]
+	var rel_frac := 0.0
+	if p.reloading > 0.0 and p.reload_total > 0.0:
+		rel_frac = 1.0 - p.reloading / p.reload_total
+	var show_reload := p.reloading > 0.0
+	_reload_bg.visible = show_reload
+	_reload_fill.visible = show_reload
+	_reload_fill.size.x = 200.0 * clampf(rel_frac, 0.0, 1.0) if show_reload else 0.0
 	var other: String = p.weapons[1 - p.slot_idx] if p.weapons[1 - p.slot_idx] != "" else "empty"
 	_swap.text = "swap  %s" % other
 	_rtt.text = ("host" if Net.is_host else "%d ms" % Net.rtt_ms)
@@ -379,6 +413,14 @@ func set_stick(which: String, vec: Vector2) -> void:
 		move_vec = vec.limit_length(1.0)
 	else:
 		aim_vec = vec.limit_length(1.0)
+
+
+func _open_settings() -> void:
+	if _settings == null:
+		_settings = load("res://scripts/settings_panel.gd").new()
+		_settings.hud = self
+		add_child(_settings)
+	_settings.open()
 
 
 func flash_hit() -> void:

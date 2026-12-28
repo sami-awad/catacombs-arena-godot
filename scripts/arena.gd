@@ -151,6 +151,38 @@ func _spawn_roster() -> void:
 		local = players.get(1)
 
 
+func spawn_point_for(pid: int) -> Vector2:
+	## Teams spawn on their own side of the map, and never next to an enemy.
+	var spawns: Array = map_data["spawns"]
+	var mid := bounds.size.x * 0.5
+	var pool: Array = []
+	if Cfg.mode == 1 and players.has(pid):
+		var team: int = players[pid].team
+		for sp in spawns:
+			var left: bool = float(sp[0]) < mid
+			if (team == 0 and left) or (team == 1 and not left):
+				pool.append(sp)
+	if pool.is_empty():
+		pool = spawns
+	var best: Array = pool[0]
+	var best_d := -1.0
+	for sp in pool:
+		var d := 1e9
+		for other in players:
+			if other == pid:
+				continue
+			var o: Player = players[other]
+			if not o.alive:
+				continue
+			if Cfg.mode == 1 and o.team == players[pid].team:
+				continue
+			d = minf(d, o.global_position.distance_to(Vector2(float(sp[0]), float(sp[1]))))
+		if d > best_d:
+			best_d = d
+			best = sp
+	return Vector2(float(best[0]), float(best[1]) - 4.0)
+
+
 func _add_player(id: int, info: Dictionary) -> void:
 	if players.has(id):
 		return
@@ -229,9 +261,7 @@ func _host_tick(delta: float) -> void:
 		else:
 			p.respawn_t -= delta
 			if p.respawn_t <= 0.0 and state == 0:
-				var spawns: Array = map_data["spawns"]
-				var sp: Array = spawns[int(randi() % spawns.size())]
-				p.respawn(Vector2(float(sp[0]), float(sp[1]) - 4.0))
+				p.respawn(spawn_point_for(p.id))
 	for spot in _crate_timers.keys():
 		if _crate_timers[spot] > 0.0:
 			_crate_timers[spot] -= delta
@@ -267,13 +297,12 @@ func _client_tick(delta: float) -> void:
 
 func _push_snapshot() -> void:
 	tick += 1
-	# packed: one int id per player plus a flat float array, 14 floats each.
+	# packed: one int id per player plus a flat float array, 16 floats each.
 	var ids := PackedInt32Array()
 	var vals := PackedFloat32Array()
 	for id in players:
 		var p: Player = players[id]
 		var a: Array = p.snapshot_arr()
-		a.append(float(p.ammo.get(p.current_weapon(), 0)))
 		ids.append(int(id))
 		for v in a:
 			vals.append(float(v))
@@ -298,7 +327,7 @@ func _apply_net_state(d: Dictionary) -> void:
 	winner = String(d.get("win", winner))
 	var ids: PackedInt32Array = d.get("ids", PackedInt32Array())
 	var vals: PackedFloat32Array = d.get("v", PackedFloat32Array())
-	var stride := 14
+	var stride := 16
 	for i in ids.size():
 		var pid := int(ids[i])
 		if not players.has(pid):
@@ -480,9 +509,7 @@ func rematch() -> void:
 		var p: Player = players[id]
 		p.score = 0
 		p.deaths = 0
-		var spawns: Array = map_data["spawns"]
-		var sp: Array = spawns[int(p.slot) % spawns.size()]
-		p.respawn(Vector2(float(sp[0]), float(sp[1]) - 4.0))
+		p.respawn(spawn_point_for(p.id))
 	for c in _pickup_root.get_children():
 		c.queue_free()
 	_crate_timers.clear()

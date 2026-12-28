@@ -65,20 +65,101 @@ func _ready() -> void:
 	p.velocity = Vector2.ZERO
 	p.set_weapons("smg", "", 0)
 	p.ammo["smg"] = 200
+	p.mag["smg"] = 30
+	p.reloading = 0.0
 	p.fire_cd = 0.0
 	hud.set_stick("aim", Vector2(0.55, 0.0))
 	arena._host_tick(dt)
-	var after_low := int(p.ammo["smg"])
+	var after_low := int(p.mag["smg"])
 	hud.set_stick("aim", Vector2(0.96, 0.0))
 	var frames := 0
 	while frames < 10:
 		frames += 1
 		arena._host_tick(dt)
-		if int(p.ammo["smg"]) < after_low:
+		if int(p.mag["smg"]) < after_low:
 			break
 	log_line("fire_latency_ticks=%d (%.1f ms at 60 fps)" % [frames, frames * 16.67])
-	log_line("rounds_fired_below_threshold=%d (0 is correct)" % (200 - after_low))
-	log_line("rounds_fired_after_crossing=%d" % (after_low - int(p.ammo["smg"])))
+	log_line("rounds_fired_below_threshold=%d (0 is correct)" % (30 - after_low))
+	log_line("rounds_fired_after_crossing=%d" % (after_low - int(p.mag["smg"])))
+
+	# ---- reload ----
+	p.set_weapons("smg", "", 0)
+	p.ammo["smg"] = 200
+	p.mag["smg"] = 1
+	p.reloading = 0.0
+	p.fire_cd = 0.0
+	hud.set_stick("aim", Vector2(0.96, 0.0))
+	arena._host_tick(dt)
+	hud.set_stick("aim", Vector2(0.0, 0.0))
+	log_line("reload_started_after_empty=%s (%.2fs)" % [str(p.reloading > 0.0), p.reloading])
+	var reload_time := float(Cfg.weapon("smg")["reload"])
+	var ticks := 0
+	while p.reloading > 0.0 and ticks < 300:
+		arena._host_tick(dt)
+		ticks += 1
+	log_line("reload_ticks=%d expected=%d mag_after=%d reserve_after=%d" % [
+		ticks, int(ceil(reload_time * 60.0)), int(p.mag["smg"]), int(p.ammo["smg"])])
+	log_line("reload_mag_full=%s reserve_dropped=%s" % [
+		str(int(p.mag["smg"]) == 30), str(int(p.ammo["smg"]) == 170)])
+
+	# reload must not fire while it runs
+	p.mag["smg"] = 5
+	p.ammo["smg"] = 100
+	p.start_reload()
+	var mag_before := int(p.mag["smg"])
+	hud.set_stick("aim", Vector2(0.99, 0.0))
+	arena._host_tick(dt)
+	log_line("no_fire_during_reload=%s" % str(int(p.mag["smg"]) == mag_before))
+	hud.set_stick("aim", Vector2(0.0, 0.0))
+	p.reloading = 0.0
+
+	# ---- bots steer around walls instead of walking into them ----
+	var bot_id := 1000
+	while not arena.players.has(bot_id) and bot_id < 1012:
+		bot_id += 1
+	if arena.players.has(bot_id):
+		var bp: Player = arena.players[bot_id]
+		bp.is_bot = true
+		if arena.brains.has(bot_id):
+			# put him on the floor facing a divider wall, with a target on the far side
+			bp.global_position = Vector2(13 * 64 - 20, 26 * 64 - 4)
+			bp.velocity = Vector2.ZERO
+			bp.fuel = 100.0
+			var target: Player = arena.players[1]
+			target.global_position = Vector2(20 * 64, 26 * 64 - 4)
+			var out: Dictionary = arena.brains[bot_id].think(bp, arena, 0.016)
+			log_line("bot_vs_wall_jet=%s jump=%s steer=%.2f fire=%s" % [
+				str(out["jet"]), str(out["jump"]), float(out["mx"]), str(out["fire"])])
+			log_line("bot_avoided_wall=%s" % str(bool(out["jet"]) or bool(out["jump"]) or absf(float(out["mx"])) > 0.7))
+
+	# ---- team spawns ----
+	Cfg.mode = 1
+	for id3 in arena.players:
+		arena.players[id3].team = 0 if int(id3) % 2 == 0 else 1
+	var mid: float = arena.bounds.size.x * 0.5
+	var blue_ok := true
+	var red_ok := true
+	for id4 in arena.players:
+		var pl: Player = arena.players[id4]
+		pl.alive = true
+		var sp: Vector2 = arena.spawn_point_for(pl.id)
+		if pl.team == 0 and sp.x > mid:
+			blue_ok = false
+		if pl.team == 1 and sp.x < mid:
+			red_ok = false
+	log_line("team_spawns_blue_left=%s red_right=%s" % [str(blue_ok), str(red_ok)])
+	# no spawn on top of an enemy
+	var closest := 1e9
+	for id5 in arena.players:
+		var a5: Player = arena.players[id5]
+		var sp5: Vector2 = arena.spawn_point_for(a5.id)
+		for id6 in arena.players:
+			var b6: Player = arena.players[id6]
+			if b6.team == a5.team or b6.id == a5.id:
+				continue
+			closest = minf(closest, sp5.distance_to(b6.global_position))
+	log_line("closest_spawn_to_enemy_px=%d" % int(closest))
+	Cfg.mode = 0
 
 	# weapon filtering
 	Cfg.enabled = {"pistol": true, "smg": false, "shotgun": false, "rocket": false, "blade": true}
