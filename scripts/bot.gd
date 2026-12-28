@@ -58,14 +58,18 @@ func think(p: Player, arena: Node, delta: float) -> Dictionary:
 	if blocked or gap:
 		out["jet"] = p.fuel > 18.0
 		out["jump"] = p.is_on_floor()
-		out["mx"] = strafe
 		# steer toward the open side: probe both ways and pick the free one
 		var left_free := space.intersect_ray(PhysicsRayQueryParameters2D.create(eye, eye + Vector2(-90, 0))).is_empty()
 		var right_free := space.intersect_ray(PhysicsRayQueryParameters2D.create(eye, eye + Vector2(90, 0))).is_empty()
+		var side := strafe
 		if left_free and not right_free:
-			out["mx"] = -0.85
+			side = -1.0
 		elif right_free and not left_free:
-			out["mx"] = 0.85
+			side = 1.0
+		# commit to that side for a moment so he does not jitter at the corner
+		strafe = side
+		strafe_t = 0.45
+		out["mx"] = side
 		out["fire"] = false
 		return out
 	var aim_dot := Vector2(cos(p.aim), sin(p.aim)).dot(dir)

@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Catacombs Arena"
-config/version="0.2"
+config/version="0.3"
 config/description="Local-network 2D arena shooter. Host on one phone, up to 12 players over Wi-Fi."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")

@@ -113,6 +113,29 @@ func _ready() -> void:
 	hud.set_stick("aim", Vector2(0.0, 0.0))
 	p.reloading = 0.0
 
+	# ---- settings panel: CLOSE without SAVE must not touch the match ----
+	var panel_script = load("res://scripts/settings_panel.gd")
+	if panel_script != null:
+		var pan = panel_script.new()
+		add_child(pan)
+		var before := float(Tune.run_speed)
+		pan.open()
+		pan._on_slide(before + 120.0, "run_speed")
+		var changed := float(Tune.run_speed)
+		pan.close_panel()
+		var after := float(Tune.run_speed)
+		log_line("settings_close_reverts=%s (changed=%.1f back_to=%.1f)" % [str(is_equal_approx(after, before)), changed, after])
+		pan.open()
+		pan._on_slide(before + 60.0, "run_speed")
+		pan._on_save()
+		var saved_on_disk := FileAccess.file_exists("user://tuning.cfg")
+		pan.close_panel()
+		var kept := float(Tune.run_speed)
+		log_line("settings_save_keeps=%s disk=%s kept=%.1f" % [str(is_equal_approx(kept, before + 60.0)), str(saved_on_disk), kept])
+		Tune.set("run_speed", before)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://tuning.cfg"))
+		pan.queue_free()
+
 	# ---- bots steer around walls instead of walking into them ----
 	var bot_id := 1000
 	while not arena.players.has(bot_id) and bot_id < 1012:
@@ -121,16 +144,31 @@ func _ready() -> void:
 		var bp: Player = arena.players[bot_id]
 		bp.is_bot = true
 		if arena.brains.has(bot_id):
-			# put him on the floor facing a divider wall, with a target on the far side
-			bp.global_position = Vector2(13 * 64 - 20, 26 * 64 - 4)
+			# free floor, then drop a test wall 40 px to his right with the target behind it
+			bp.global_position = Vector2(16 * 64, 26 * 64 - 30)
 			bp.velocity = Vector2.ZERO
 			bp.fuel = 100.0
 			var target: Player = arena.players[1]
-			target.global_position = Vector2(20 * 64, 26 * 64 - 4)
+			target.global_position = Vector2(20 * 64, 26 * 64 - 30)
+			var wall := StaticBody2D.new()
+			wall.collision_layer = 1
+			var cs := CollisionShape2D.new()
+			var shape := RectangleShape2D.new()
+			shape.size = Vector2(16, 260)
+			cs.shape = shape
+			wall.add_child(cs)
+			wall.global_position = bp.global_position + Vector2(40, -60)
+			arena.add_child(wall)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
 			var out: Dictionary = arena.brains[bot_id].think(bp, arena, 0.016)
+			var mx := float(out["mx"])
+			# wall is to his right, so turning away means a clearly negative mx
 			log_line("bot_vs_wall_jet=%s jump=%s steer=%.2f fire=%s" % [
-				str(out["jet"]), str(out["jump"]), float(out["mx"]), str(out["fire"])])
-			log_line("bot_avoided_wall=%s" % str(bool(out["jet"]) or bool(out["jump"]) or absf(float(out["mx"])) > 0.7))
+				str(out["jet"]), str(out["jump"]), mx, str(out["fire"])])
+			log_line("bot_avoided_wall=%s" % str(mx < -0.7 or bool(out["jet"]) or bool(out["jump"])))
+			wall.queue_free()
+			await get_tree().physics_frame
 
 	# ---- team spawns ----
 	Cfg.mode = 1

@@ -19,6 +19,8 @@ var _panel: Panel
 var _sliders := {}
 var _values := {}
 var _note: Label
+var _open_vals := {}
+var _saved := false
 
 
 func _ready() -> void:
@@ -98,12 +100,20 @@ func _on_slide(v: float, key: String) -> void:
 
 
 func _on_save() -> void:
-	Tune.save_overrides()
-	_note.text = "Saved to this device. It survives restarts."
+	var err := Tune.save_overrides()
+	if err == OK:
+		_saved = true
+		_note.text = "Saved to this device. It survives restarts."
+	else:
+		_note.text = "Could not save (error %d). This match keeps the values." % err
 
 
 func open() -> void:
 	visible = true
+	_saved = false
+	_open_vals.clear()
+	for row in ROWS:
+		_open_vals[row[0]] = float(Tune.get(row[0]))
 	for row in ROWS:
 		var key: String = row[0]
 		_sliders[key].value = float(Tune.get(key))
@@ -122,3 +132,8 @@ func open() -> void:
 func close_panel() -> void:
 	visible = false
 	get_tree().paused = false
+	# Closing without SAVE must leave the running match exactly as it was.
+	if not _saved:
+		for k in _open_vals:
+			Tune.set(k, _open_vals[k])
+	_open_vals.clear()

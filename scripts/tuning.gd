@@ -126,11 +126,11 @@ func load_overrides() -> void:
 			set(k, _sanitise(k, cf.get_value("tuning", k)))
 
 
-func save_overrides() -> void:
+func save_overrides() -> Error:
 	var cf := ConfigFile.new()
 	for k in _keys:
 		cf.set_value("tuning", k, get(k))
-	cf.save(PATH)
+	return cf.save(PATH)
 
 
 func dump() -> String:
