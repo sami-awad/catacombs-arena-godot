@@ -33,6 +33,7 @@ var _aim_knob: Sprite2D
 var _btn_jet: Sprite2D
 var _btn_jump: Sprite2D
 var _btn_swap: Sprite2D
+var _touch_nodes: Array = []
 var _hp_panel: Panel
 var _score_panel: Panel
 var _feed_panel: Panel
@@ -139,6 +140,9 @@ func _ready() -> void:
 	_dmg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dmg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_dmg)
+
+	_touch_nodes = [_move_base, _move_knob, _aim_base, _aim_knob,
+		_btn_jet, _btn_jump, _btn_swap, _gear]
 
 	_build_drop_panel()
 	_build_end_panel()
@@ -341,7 +345,38 @@ func _process(_delta: float) -> void:
 
 
 # ---------------- input ----------------
+func settings_open() -> bool:
+	return _settings != null and _settings.visible
+
+
+## Hides every thumb control and drops any input it was holding.
+func set_controls_visible(on: bool) -> void:
+	for n in _touch_nodes:
+		if is_instance_valid(n):
+			n.visible = on
+	if not on:
+		_jump = false
+		_jet = false
+		_swap_edge = false
+		_btn_touch.clear()
+		_move_touch = -1
+		_aim_touch = -1
+		_move_active = false
+		_aim_active = false
+		move_vec = Vector2.ZERO
+		aim_vec = Vector2.ZERO
+		move_center = Vector2(210, 520)
+		aim_center = Vector2(1070, 520)
+
+
 func input_state() -> Dictionary:
+	if settings_open():
+		_swap_edge = false
+		var a := 0.0
+		if arena != null and arena.local != null:
+			a = arena.local.aim
+		return {"mx": 0.0, "ax": cos(a), "ay": sin(a), "fire": false,
+			"jump": false, "jet": false, "swap": false}
 	var out := {
 		"mx": move_vec.x,
 		"ax": aim_vec.x,
@@ -360,7 +395,7 @@ func _in_rect(p: Vector2, c: Vector2, r: float) -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if arena == null:
+	if arena == null or settings_open():
 		return
 	if event is InputEventScreenTouch:
 		var pos: Vector2 = event.position
@@ -420,7 +455,14 @@ func _open_settings() -> void:
 		_settings = load("res://scripts/settings_panel.gd").new()
 		_settings.hud = self
 		add_child(_settings)
+		_settings.closed.connect(_on_settings_closed)
+	_settings.z_index = 100
 	_settings.open()
+	set_controls_visible(false)
+
+
+func _on_settings_closed() -> void:
+	set_controls_visible(true)
 
 
 func flash_hit() -> void:

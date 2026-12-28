@@ -11,6 +11,7 @@ func log_line(s: String) -> void:
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().process_frame
 	Cfg.enabled = {"pistol": true, "smg": true, "shotgun": true, "rocket": true, "blade": true}
 	Cfg.mode = 0
@@ -135,6 +136,28 @@ func _ready() -> void:
 		Tune.set("run_speed", before)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://tuning.cfg"))
 		pan.queue_free()
+
+	# ---- HUD touch controls are gone and deaf while the panel is open ----
+	var hud_script = load("res://scripts/hud.gd")
+	if hud_script != null:
+		var h = hud_script.new()
+		h.arena = arena
+		add_child(h)
+		await get_tree().process_frame
+		h.set_stick("move", Vector2(1, 0))
+		h.set_stick("aim", Vector2(1, 0))
+		var live_before: Dictionary = h.input_state()
+		h._open_settings()
+		var open_now: bool = h.settings_open()
+		var hidden: bool = not h._btn_jet.visible and not h._move_base.visible and not h._aim_base.visible and not h._btn_jump.visible and not h._btn_swap.visible
+		var deaf: Dictionary = h.input_state()
+		log_line("controls_hidden_when_settings_open=%s open=%s fire_was=%s fire_now=%s move_now=%.2f" % [
+			str(hidden and open_now), str(open_now), str(live_before["fire"]), str(deaf["fire"]), float(deaf["mx"])])
+		h._settings.close_panel()
+		var back: bool = h._btn_jet.visible and h._move_base.visible and not h.settings_open()
+		log_line("controls_return_after_close=%s" % str(back))
+		h.queue_free()
+		await get_tree().process_frame
 
 	# ---- bots steer around walls instead of walking into them ----
 	var bot_id := 1000

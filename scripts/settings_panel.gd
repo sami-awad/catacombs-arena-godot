@@ -1,13 +1,14 @@
 extends Control
+signal closed
 ## On-phone tuning panel. Pauses the match only when nobody else is playing;
 ## in a live multiplayer match it opens without pausing.
 
 const ROWS := [
 	["run_speed", "Run speed", 80.0, 700.0, 10.0],
 	["walk_speed", "Walk speed", 20.0, 300.0, 5.0],
-	["move_curve_exp", "Stick curve", 0.4, 1.6, 0.02],
-	["move_deadzone", "Move dead zone", 0.0, 0.3, 0.01],
-	["fire_threshold", "Fire threshold", 0.6, 1.0, 0.01],
+	["move_curve_exp", "Stick feel", 0.4, 1.6, 0.02],
+	["move_deadzone", "Stick slack", 0.0, 0.3, 0.01],
+	["fire_threshold", "Fire point", 0.6, 1.0, 0.01],
 	["aim_sensitivity", "Aim sensitivity", 0.4, 2.0, 0.05],
 	["jet_accel", "Jet thrust", 1200.0, 4200.0, 50.0],
 	["fuel_drain", "Fuel drain", 15.0, 90.0, 1.0],
@@ -137,3 +138,4 @@ func close_panel() -> void:
 		for k in _open_vals:
 			Tune.set(k, _open_vals[k])
 	_open_vals.clear()
+	closed.emit()
